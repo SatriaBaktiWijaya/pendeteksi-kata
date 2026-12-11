@@ -2,5 +2,7 @@
 artifacts/*.joblib
 artifacts/*.zip
 artifacts/indobert_pragmalens/
+artifacts/indobertweet_pragmalens/
 data/dataset_clean.csv
 checkpoints_indobert/
+checkpoints_indobertweet/
