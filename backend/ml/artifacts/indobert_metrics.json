@@ -1,0 +1,10 @@
+{
+  "model": "indobenchmark/indobert-base-p1",
+  "gpu": "Tesla T4",
+  "train_seconds": 2604.7,
+  "accuracy_11_class": 0.6467,
+  "weighted_f1_11_class": 0.6492,
+  "macro_f1_11_class": 0.3331,
+  "accuracy_2_class_main": 0.8267,
+  "f1_2_class_main": 0.8196
+}
