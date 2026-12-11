@@ -310,23 +310,23 @@ function NeuralScannerStack({ activeColorHex, pulseTrigger, isDark }) {
       const glowIntensity = laserBoost + pulseBoost
       if (barMat) {
         barMat.emissive.copy(currentColor)
-        barMat.emissiveIntensity = (isDark ? 0.32 : 0.14) + glowIntensity * (isDark ? 1.9 : 0.95)
+        barMat.emissiveIntensity = (isDark ? 0.18 : 0.36) + glowIntensity * (isDark ? 1.15 : 1.95)
       }
       if (capMat) {
         capMat.color.copy(currentColor)
         capMat.emissive.copy(currentColor)
-        capMat.emissiveIntensity = (isDark ? 1.65 : 0.75) + glowIntensity * (isDark ? 2.4 : 1.1)
+        capMat.emissiveIntensity = (isDark ? 1.1 : 1.85) + glowIntensity * (isDark ? 1.6 : 2.4)
       }
     })
   })
 
-  // High-contrast Dual-Theme Hardware Palette
-  const lowerChassisColor = isDark ? '#070B16' : '#CBD5E1'
-  const upperDeckColor = isDark ? '#0F172A' : '#FFFFFF'
-  const barBodyColor = isDark ? '#1E293B' : '#E2E8F0'
-  const padColor = isDark ? '#172033' : '#CBD5E1'
-  const gridMainColor = isDark ? '#1E293B' : '#CBD5E1'
-  const gridCenterColor = isDark ? '#334155' : '#94A3B8'
+  // High-Contrast Inverted Hardware Palette (Space-Black chip on Light Mode, Brushed Silver-Titanium chip on Dark Mode)
+  const lowerChassisColor = isDark ? '#94A3B8' : '#070B16'
+  const upperDeckColor = isDark ? '#E2E8F0' : '#0F172A'
+  const barBodyColor = isDark ? '#CBD5E1' : '#1E293B'
+  const padColor = isDark ? '#94A3B8' : '#172033'
+  const gridMainColor = isDark ? '#94A3B8' : '#1E293B'
+  const gridCenterColor = isDark ? '#64748B' : '#334155'
 
   return (
     <group ref={rootRef} position={[0, 0.04, 0]} rotation={[0.09, -0.34, 0]}>
@@ -343,8 +343,8 @@ function NeuralScannerStack({ activeColorHex, pulseTrigger, isDark }) {
         >
           <meshStandardMaterial
             color={lowerChassisColor}
-            roughness={isDark ? 0.24 : 0.28}
-            metalness={isDark ? 0.78 : 0.42}
+            roughness={isDark ? 0.28 : 0.24}
+            metalness={isDark ? 0.55 : 0.78}
           />
         </RoundedBox>
 
@@ -359,8 +359,8 @@ function NeuralScannerStack({ activeColorHex, pulseTrigger, isDark }) {
         >
           <meshStandardMaterial
             color={upperDeckColor}
-            roughness={isDark ? 0.38 : 0.35}
-            metalness={isDark ? 0.45 : 0.12}
+            roughness={isDark ? 0.32 : 0.36}
+            metalness={isDark ? 0.25 : 0.45}
           />
         </RoundedBox>
 
