@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PragmaLens — Detektor Kesantunan Bahasa (IndoBERTweet)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #111c33;
+      --border: rgba(56, 189, 248, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --violet: #a78bfa;
+      --green: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #111c3a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 999px;
+      padding: 5px 14px;
+    }
+    h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 auto;
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+    }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 10px var(--amber);
+    }
+    .status-dot.ready {
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    .status-dot.error {
+      background: var(--rose);
+      box-shadow: 0 0 10px var(--rose);
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      transition: width 0.2s ease;
+    }
+    label.input-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #060b16;
+      color: var(--text);
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus {
+      border-color: var(--cyan);
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .preset-btn {
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, #06b6d4, #6366f1);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.92; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result-box {
+      margin-top: 22px;
+      border-radius: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: #080f1f;
+      padding: 20px;
+      display: none;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .badge-polite {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .badge-impolite {
+      background: rgba(251, 113, 133, 0.15);
+      color: var(--rose);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+    }
+    .badge-cat {
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+    }
+    .badge-meta {
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-weight: 600;
+    }
+    .section-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin: 16px 0 8px;
+    }
+    .top3-row {
+      margin-bottom: 9px;
+    }
+    .top3-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+    .top3-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+    .top3-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+    }
+    .para-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+    }
+    .para-empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .footer {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+    .footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <span class="eyebrow">PragmaLens • Ilmu Komunikasi Telkom University</span>
+      <h1>Detektor Kesantunan Bahasa (IndoBERTweet)</h1>
+      <p class="subtitle">
+        Masukkan 1 kalimat Bahasa Indonesia untuk mengecek klasifikasi <strong>11 kategori kesantunan/ketidaksopanan</strong> beserta sinyal paralinguistik (Capslock, Emoji, Partikel) langsung di browser Anda.
+      </p>
+    </header>
+
+    <main class="card">
+      <div class="status-bar">
+        <div>
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Model siap dimuat saat Anda menekan tombol Analisis (unduh ~110 MB sekali saja di browser).</span>
+        </div>
+        <span id="perfBadge" style="color: var(--muted); font-family: monospace;">ONNX Int8</span>
+      </div>
+
+      <div id="progressWrap" class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+
+      <label for="inputText" class="input-label">Kalimat / Ujaran Media Sosial</label>
+      <textarea id="inputText" placeholder="Contoh: Terima kasih banyak ya kak sudah mau bantu jelasin materinya! 🙏"></textarea>
+
+      <div class="presets">
+        <button type="button" class="preset-btn" data-text="Terima kasih banyak ya kak sudah mau bantu jelasin materinya! 🙏">Kesopanan Positif</button>
+        <button type="button" class="preset-btn" data-text="Mohon maaf sebelumnya Pak, izin bertanya terkait jadwal revisi.">Kesopanan Negatif</button>
+        <button type="button" class="preset-btn" data-text="TOLONG DONG KERJANYA YANG BENER, UDAH DIBILANGIN BERKALI-KALI!!">Capslock / Teguran</button>
+        <button type="button" class="preset-btn" data-text="Dasar bodoh gak punya otak, bisanya cuma nyusahin orang aja 😒">Menghina + Emoji</button>
+        <button type="button" class="preset-btn" data-text="Capek banget nungguin responnya dari kemarin gak jelas gini anjir.">Keluhan / Emosional</button>
+      </div>
+
+      <div class="actions">
+        <span class="hint">100% berjalan lokal di browser (privat, tanpa API key eksternal).</span>
+        <button id="analyzeBtn" type="button" class="btn-primary">Analisis Kalimat</button>
+      </div>
+
+      <section id="resultBox" class="result-box" aria-live="polite">
+        <div id="badges" class="badges"></div>
+        <div class="section-title">Top-3 Probabilitas Kategori</div>
+        <div id="top3Container"></div>
+        <div class="section-title">Catatan Paralinguistik &amp; Pragmatik (Temuan Kualitatif)</div>
+        <div id="paraContainer"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Model: <a href="https://huggingface.co/satriaasli/pragmalens-indobertweet" target="_blank" rel="noreferrer">satriaasli/pragmalens-indobertweet</a>
+      (Acc 2-Kelas: 84,72% • Acc 11-Kelas: 67,86%)
+    </footer>
+  </div>
+
+  <script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0';
+
+    env.allowLocalModels = false;
+
+    const MODEL_ID = 'satriaasli/pragmalens-indobertweet';
+    const TAXONOMY = {
+      'Kesopanan positif': { code: 1, main: 'Kesopanan' },
+      'Kesopanan negatif': { code: 2, main: 'Kesopanan' },
+      'Sarkastik': { code: 3, main: 'Ketidaksopanan' },
+      'Menghina': { code: 4, main: 'Ketidaksopanan' },
+      'Ironi': { code: 5, main: 'Ketidaksopanan' },
+      'Memarahi': { code: 6, main: 'Ketidaksopanan' },
+      'Teguran': { code: 7, main: 'Ketidaksopanan' },
+      'Kritik berlebihan': { code: 8, main: 'Ketidaksopanan' },
+      'Provokatif': { code: 9, main: 'Ketidaksopanan' },
+      'Keluhan/emosional': { code: 10, main: 'Ketidaksopanan' },
+      'Bahasa berulang': { code: 11, main: 'Ketidaksopanan' },
+    };
+
+    const POSITIVE_EMOJIS = ['🙏', '😍', '👍', '❤️', '❤', '🥰', '😊', '😁', '🎉', '✨', '🫶', '🤝'];
+    const NEGATIVE_EMOJIS = ['😒', '🤨', '🤬', '😡', '🙄', '💀', '🤡', '😤', '👎', '🤮'];
+    const AMBIGUOUS_EMOJIS = ['🙂', '😂', '😉', '😅', '🤣', '🙃'];
+    const PARTICLES = ['sih', 'kok', 'doang', 'dong', 'deh', 'nih', 'tuh', 'lah'];
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressBar = document.getElementById('progressBar');
+    const perfBadge = document.getElementById('perfBadge');
+    const inputText = document.getElementById('inputText');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resultBox = document.getElementById('resultBox');
+    const badgesEl = document.getElementById('badges');
+    const top3El = document.getElementById('top3Container');
+    const paraEl = document.getElementById('paraContainer');
+
+    let classifier = null;
+
+    function analyzeParalinguistics(text) {
+      const notes = [];
+      const letters = text.match(/[a-zA-Z]/g) || [];
+      const uppers = text.match(/[A-Z]/g) || [];
+      const allCapsWords = text.match(/\b[A-Z]{3,}\b/g) || [];
+
+      if (letters.length >= 6 && uppers.length / letters.length >= 0.55) {
+        notes.push('Paralinguistik Capslock dominan (berpotensi memberi kesan penekanan atau nada tinggi).');
+      } else if (allCapsWords.length >= 2) {
+        notes.push(`Kata kapital penuh terdeteksi (${allCapsWords.slice(0, 3).join(', ')}) sebagai penekanan.`);
+      }
+
+      const negE = NEGATIVE_EMOJIS.filter((e) => text.includes(e));
+      const posE = POSITIVE_EMOJIS.filter((e) => text.includes(e));
+      const ambE = AMBIGUOUS_EMOJIS.filter((e) => text.includes(e));
+      if (negE.length) notes.push(`Emoji bernuansa negatif/ketidaksenangan terdeteksi (${negE.slice(0, 3).join(' ')}).`);
+      if (posE.length) notes.push(`Emoji positif/mitigasi terdeteksi (${posE.slice(0, 3).join(' ')}) yang melembutkan nada.`);
+      if (ambE.length) notes.push(`Emoji multitafsir (${ambE.slice(0, 3).join(' ')}) — dalam kritik/respon singkat dapat terasa pasif-agresif.`);
+
+      const lower = text.toLowerCase();
+      const foundParticles = PARTICLES.filter((p) => new RegExp(`(?<!\\w)${p}(?!\\w)`, 'i').test(lower));
+      if (foundParticles.length) {
+        notes.push(`Partikel percakapan terdeteksi (${foundParticles.slice(0, 3).join(', ')}).`);
+      }
+      return notes;
+    }
+
+    async function ensureModel() {
+      if (classifier) return classifier;
+      progressWrap.style.display = 'block';
+      statusText.textContent = 'Mengunduh & memuat model IndoBERTweet (ONNX Int8)...';
+
+      classifier = await pipeline('text-classification', MODEL_ID, {
+        dtype: 'q8',
+        progress_callback: (info) => {
+          if (info.status === 'progress' && typeof info.progress === 'number') {
+            progressBar.style.width = `${Math.round(info.progress)}%`;
+            statusText.textContent = `Mengunduh ${info.file || 'model'} (${Math.round(info.progress)}%)...`;
+          } else if (info.status === 'ready') {
+            progressBar.style.width = '100%';
+          }
+        },
+      });
+
+      progressWrap.style.display = 'none';
+      statusDot.classList.add('ready');
+      statusText.textContent = 'Model IndoBERTweet aktif di browser (siap analisis instan).';
+      return classifier;
+    }
+
+    async function runAnalysis() {
+      const text = inputText.value.trim();
+      if (text.length < 2) {
+        alert('Masukkan minimal 2 karakter untuk dianalisis.');
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = 'Menganalisis...';
+
+      try {
+        const pipe = await ensureModel();
+        const t0 = performance.now();
+        const outputs = await pipe(text, { top_k: 3 });
+        const elapsedMs = Math.round(performance.now() - t0);
+        perfBadge.textContent = `${elapsedMs} ms`;
+
+        const best = outputs[0];
+        const meta = TAXONOMY[best.label] || { code: '?', main: 'Tidak Diketahui' };
+        const isPolite = meta.main === 'Kesopanan';
+        const confPct = (best.score * 100).toFixed(1);
+
+        badgesEl.innerHTML = `
+          <span class="badge ${isPolite ? 'badge-polite' : 'badge-impolite'}">${meta.main}</span>
+          <span class="badge badge-cat">[${meta.code}] ${best.label}</span>
+          <span class="badge badge-meta">Keyakinan: ${confPct}%</span>
+        `;
+
+        top3El.innerHTML = outputs
+          .map((item) => {
+            const m = TAXONOMY[item.label] || { code: '?' };
+            const pct = (item.score * 100).toFixed(1);
+            return `
+              <div class="top3-row">
+                <div class="top3-head">
+                  <span>[${m.code}] ${item.label}</span>
+                  <strong>${pct}%</strong>
+                </div>
+                <div class="top3-track">
+                  <div class="top3-fill" style="width: ${Math.max(2, Number(pct))}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        const notes = analyzeParalinguistics(text);
+        if (notes.length) {
+          paraEl.innerHTML = `<ul class="para-list">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
+        } else {
+          paraEl.innerHTML = `<p class="para-empty">Tidak ada penanda paralinguistik mencolok (Capslock dominan, Emoji, atau partikel khusus).</p>`;
+        }
+
+        resultBox.style.display = 'block';
+      } catch (err) {
+        console.error(err);
+        statusDot.classList.remove('ready');
+        statusDot.classList.add('error');
+        statusText.textContent = `Gagal memuat atau menganalisis model: ${err.message || err}`;
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Analisis Kalimat';
+      }
+    }
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        inputText.value = btn.dataset.text || '';
+        inputText.focus();
+      });
+    });
+
+    analyzeBtn.addEventListener('click', runAnalysis);
+    inputText.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        runAnalysis();
+      }
+    });
+  </script>
+</body>
+</html>

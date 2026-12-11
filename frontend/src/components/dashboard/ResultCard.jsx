@@ -104,12 +104,12 @@ export default function ResultCard({ item, index, onEdit }) {
             {isDataset ? (
               <>
                 <Database className="h-3 w-3" />
-                Dataset
+                Kamus Terverifikasi
               </>
             ) : (
               <>
                 <Sparkles className="h-3 w-3 text-violet-600 dark:text-[#00F0FF]" />
-                AI Learned
+                IndoBERTweet ML
               </>
             )}
           </span>

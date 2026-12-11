@@ -281,7 +281,7 @@ export default function InputCard({
 
           {loading && (
             <div className="mt-4">
-              <AiScanningOverlay label="Menganalisis korpus dengan Hybrid Engine..." />
+              <AiScanningOverlay label="Menganalisis korpus dengan model lokal IndoBERTweet..." />
             </div>
           )}
 
@@ -315,7 +315,7 @@ export default function InputCard({
                 />
               </button>
               <span className="text-xs font-medium text-slate-300">
-                Tambahkan ke data saat ini
+                Gabungkan dengan hasil sebelumnya
               </span>
             </label>
 

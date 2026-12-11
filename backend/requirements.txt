@@ -2,7 +2,6 @@ fastapi
 uvicorn
 pydantic
 python-dotenv
-google-genai
 sqlalchemy
 pandas
 openpyxl
@@ -11,3 +10,12 @@ python-multipart
 passlib[bcrypt]
 python-jose[cryptography]
 slowapi
+numpy
+scikit-learn
+joblib
+torch
+transformers
+safetensors
+huggingface-hub
+onnx
+onnxruntime

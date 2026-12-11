@@ -1,0 +1,8 @@
+# Model binary & dataset hasil generate (bisa dibuat ulang dari Data Kuanti Utama.xlsx)
+artifacts/*.joblib
+artifacts/*.zip
+artifacts/indobert_pragmalens/
+artifacts/indobertweet_pragmalens/
+data/dataset_clean.csv
+checkpoints_indobert/
+checkpoints_indobertweet/

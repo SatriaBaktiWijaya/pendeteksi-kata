@@ -87,9 +87,9 @@ export default function AiLearnedMemoryTab({
                 Memori Kosakata Baru (AI Learned)
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                Kosakata dan slang baru yang dipelajari otomatis oleh Gemini API dari komentar yang
-                belum terdapat di dataset awal. Tinjau kodenya (1–11) lalu verifikasi ke memori
-                riset.
+                Kamus pola dan kosakata yang dikurasi peneliti sebagai rujukan prioritas (Knowledge
+                Base) pendamping model lokal IndoBERTweet. Tinjau kodenya (1–11) lalu verifikasi ke
+                memori riset.
               </p>
             </div>
           </div>
