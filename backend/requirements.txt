@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+google-genai
+sqlalchemy
+pandas
+openpyxl
+scipy
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+slowapi
