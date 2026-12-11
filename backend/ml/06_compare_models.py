@@ -50,6 +50,7 @@ from app.taxonomy import TAXONOMY_BY_CODE
 ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 BASELINE_PATH = ARTIFACTS_DIR / "pragmalens_baseline.joblib"
 INDOBERT_DIR = ARTIFACTS_DIR / "indobert_pragmalens"
+INDOBERTWEET_DIR = ARTIFACTS_DIR / "indobertweet_pragmalens"
 
 DEFAULT_SAMPLES = [
     "Terima kasih banyak ya kak sudah mau bantu jelasin materinya!",
@@ -122,48 +123,61 @@ def format_top3(top3: list[tuple[int, str, float]]) -> str:
     return " | ".join(f"[{c}] {name}: {p:.1f}%" for c, name, p in top3)
 
 
-def print_comparison(text: str, res_base: dict | None, res_bert: dict | None) -> None:
+def print_comparison(
+    text: str,
+    res_base: dict | None,
+    res_bert: dict | None,
+    res_tweet: dict | None = None,
+) -> None:
     print("=" * 78)
     print(f"Teks      : {text}")
-    if res_base and res_bert:
-        same_11 = res_base["code"] == res_bert["code"]
-        same_2 = res_base["main"] == res_bert["main"]
-        if same_11:
+    active = [r for r in (res_base, res_bert, res_tweet) if r is not None]
+    if len(active) >= 2:
+        codes = {r["code"] for r in active}
+        mains = {r["main"] for r in active}
+        if len(codes) == 1:
             status = "SEPAKAT (11 kelas & 2 kelas sama)"
-        elif same_2:
-            status = f"BEDA SUBKATEGORI (sama-sama {res_bert['main']})"
+        elif len(mains) == 1:
+            status = f"BEDA SUBKATEGORI (sama-sama {active[0]['main']})"
         else:
             status = "BEDA TOTAL (Sopan vs Tidak Sopan berlawanan)"
         print(f"Status    : {status}")
     print("-" * 78)
     if res_base:
         print(
-            f"[TF-IDF ] : [{res_base['code']}] {res_base['name']} ({res_base['main']}) "
+            f"[TF-IDF      ]: [{res_base['code']}] {res_base['name']} ({res_base['main']}) "
             f"| Yakin: {res_base['conf']:.1f}% | {res_base['ms']:.1f} ms"
         )
-        print(f"            Top-3: {format_top3(res_base['top3'])}")
+        print(f"                Top-3: {format_top3(res_base['top3'])}")
     if res_bert:
         print(
-            f"[IndoBERT]: [{res_bert['code']}] {res_bert['name']} ({res_bert['main']}) "
+            f"[IndoBERT    ]: [{res_bert['code']}] {res_bert['name']} ({res_bert['main']}) "
             f"| Yakin: {res_bert['conf']:.1f}% | {res_bert['ms']:.1f} ms"
         )
-        print(f"            Top-3: {format_top3(res_bert['top3'])}")
+        print(f"                Top-3: {format_top3(res_bert['top3'])}")
+    if res_tweet:
+        print(
+            f"[IndoBERTweet]: [{res_tweet['code']}] {res_tweet['name']} ({res_tweet['main']}) "
+            f"| Yakin: {res_tweet['conf']:.1f}% | {res_tweet['ms']:.1f} ms"
+        )
+        print(f"                Top-3: {format_top3(res_tweet['top3'])}")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Bandingkan TF-IDF Baseline vs IndoBERT.")
+    parser = argparse.ArgumentParser(description="Bandingkan TF-IDF Baseline, IndoBERT, dan IndoBERTweet.")
     parser.add_argument("--text", nargs="*", help="Kalimat yang ingin diuji langsung.")
     parser.add_argument("--samples", action="store_true", help="Jalankan 6 contoh kalimat bawaan.")
     parser.add_argument(
         "--model",
-        choices=["both", "indobert", "tfidf"],
-        default="both",
-        help="Pilih model yang ingin dijalankan (default: both).",
+        choices=["indobertweet", "indobert", "tfidf", "both"],
+        default="indobertweet",
+        help="Pilih model yang ingin dijalankan (default: indobertweet; 'both' = TF-IDF vs IndoBERTweet).",
     )
     args = parser.parse_args()
 
     use_tfidf = args.model in {"both", "tfidf"}
-    use_bert = args.model in {"both", "indobert"}
+    use_bert = args.model == "indobert"
+    use_tweet = args.model in {"both", "indobertweet"}
 
     bundle = None
     if use_tfidf:
@@ -173,22 +187,31 @@ def main() -> None:
         bundle = joblib.load(BASELINE_PATH)
 
     device = torch.device("cpu")
-    tokenizer = None
-    model = None
+    bert_tok = bert_model = None
     if use_bert:
         if not INDOBERT_DIR.exists():
             raise FileNotFoundError(f"Folder IndoBERT tidak ditemukan di {INDOBERT_DIR}")
         print("[LOADING] Memuat IndoBERT dari artifacts/indobert_pragmalens/ ...")
-        tokenizer = AutoTokenizer.from_pretrained(INDOBERT_DIR)
-        model = AutoModelForSequenceClassification.from_pretrained(INDOBERT_DIR).to(device)
-        model.eval()
+        bert_tok = AutoTokenizer.from_pretrained(INDOBERT_DIR)
+        bert_model = AutoModelForSequenceClassification.from_pretrained(INDOBERT_DIR).to(device)
+        bert_model.eval()
+
+    tweet_tok = tweet_model = None
+    if use_tweet:
+        if not INDOBERTWEET_DIR.exists():
+            raise FileNotFoundError(f"Folder IndoBERTweet tidak ditemukan di {INDOBERTWEET_DIR}")
+        print("[LOADING] Memuat IndoBERTweet dari artifacts/indobertweet_pragmalens/ ...")
+        tweet_tok = AutoTokenizer.from_pretrained(INDOBERTWEET_DIR)
+        tweet_model = AutoModelForSequenceClassification.from_pretrained(INDOBERTWEET_DIR).to(device)
+        tweet_model.eval()
 
     print(f"[READY] Mode '{args.model}' siap! (Device: CPU)\n")
 
     def run_one(t: str) -> None:
         r1 = predict_baseline(bundle, t) if bundle is not None else None
-        r2 = predict_indobert(tokenizer, model, device, t) if (tokenizer is not None and model is not None) else None
-        print_comparison(t, r1, r2)
+        r2 = predict_indobert(bert_tok, bert_model, device, t) if (bert_tok is not None and bert_model is not None) else None
+        r3 = predict_indobert(tweet_tok, tweet_model, device, t) if (tweet_tok is not None and tweet_model is not None) else None
+        print_comparison(t, r1, r2, r3)
 
     if args.samples:
         for sample in DEFAULT_SAMPLES:

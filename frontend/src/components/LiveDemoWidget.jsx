@@ -151,12 +151,13 @@ export default function LiveDemoWidget() {
                 INTERACTIVE LIVE TEXT DEMO • TANPA LOGIN
               </span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Uji Langsung Mesin Hybrid PragmaLens
+                Uji Langsung Detektor Kesantunan (IndoBERTweet)
               </h2>
               <p className="mt-1.5 text-sm text-slate-300">
-                Ketik 1 kalimat atau pilih preset di bawah untuk melihat deteksi{' '}
-                <span className="font-semibold text-[#00F0FF]">Dataset-First</span> vs{' '}
-                <span className="font-semibold text-violet-300">AI Learned</span> secara real-time.
+                Ketik 1 kalimat atau pilih preset di bawah untuk mengecek kategori kesantunan (1–11)
+                menggunakan model lokal{' '}
+                <span className="font-semibold text-violet-300">IndoBERTweet</span> &amp; detektor{' '}
+                <span className="font-semibold text-[#00F0FF]">Paralinguistik</span> secara real-time.
               </p>
             </div>
 
@@ -275,12 +276,12 @@ export default function LiveDemoWidget() {
                         {result.detection_source === 'dataset' ? (
                           <>
                             <Database className="h-3.5 w-3.5" />
-                            Dataset
+                            Kamus Terverifikasi
                           </>
                         ) : (
                           <>
                             <Sparkles className="h-3.5 w-3.5 text-violet-600 dark:text-[#00F0FF]" />
-                            AI Learned
+                            IndoBERTweet ML
                           </>
                         )}
                       </span>
@@ -313,7 +314,7 @@ export default function LiveDemoWidget() {
                   <div className="mt-4 ml-2 rounded-xl border border-slate-200 bg-slate-100 p-3.5 dark:border-slate-700/50 dark:bg-slate-900/70">
                     <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-sky-700 uppercase dark:text-[#00F0FF]">
                       <Cpu className="h-3.5 w-3.5" />
-                      Penalaran AI
+                      Analisis Model &amp; Paralinguistik
                     </div>
                     <p className="text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                       {result.reasoning}

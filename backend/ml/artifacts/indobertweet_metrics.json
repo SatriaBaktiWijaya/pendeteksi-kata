@@ -1,0 +1,10 @@
+{
+  "model": "indolem/indobertweet-base-uncased",
+  "gpu": "Tesla T4",
+  "train_seconds": 2580.7,
+  "accuracy_11_class": 0.6786,
+  "weighted_f1_11_class": 0.6787,
+  "macro_f1_11_class": 0.379,
+  "accuracy_2_class_main": 0.8472,
+  "f1_2_class_main": 0.8407
+}

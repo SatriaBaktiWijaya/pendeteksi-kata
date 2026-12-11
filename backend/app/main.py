@@ -28,6 +28,7 @@ from app.services.analyzer import (
     AnalyzerServiceError,
     HybridPragmaLensAnalyzer,
 )
+from app.services.local_ml import get_local_ml_engine
 from app.services.stats import compute_chi_square
 from app.taxonomy import TAXONOMY_BY_CODE
 
@@ -103,11 +104,14 @@ def read_root() -> dict[str, str]:
 
 
 @app.get("/health", tags=["Health"])
-def health_check(db: Session = Depends(get_db)) -> dict[str, str | int]:
+def health_check(db: Session = Depends(get_db)) -> dict[str, str | int | bool]:
     kb_count = db.query(KnowledgeBase).count()
+    ml_status = get_local_ml_engine().get_status()
     return {
         "status": "healthy",
         "knowledge_base_entries": kb_count,
+        "ml_engine": str(ml_status["active_model"]),
+        "ml_loaded": bool(ml_status["loaded"]),
     }
 
 
