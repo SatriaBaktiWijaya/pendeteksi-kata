@@ -1,17 +1,51 @@
 # PragmaLens ML Lab (`backend/ml/`)
 
-Folder khusus untuk belajar, mengeksplorasi data, melatih, dan mengevaluasi model Machine Learning milik sendiri agar PragmaLens tidak bergantung pada Gemini API.
+Folder eksperimen, pembersihan dataset, pelatihan, dan evaluasi model Machine Learning lokal agar **PragmaLens** dapat mengklasifikasikan 11 kategori kesantunan bahasa **tanpa bergantung pada Gemini API**.
 
-## Struktur Folder
+---
 
-- `01_explore_and_clean.py` — **Tahap 1:** Membaca seluruh sheet bulanan dari `backend/data/Data Kuanti Utama.xlsx`, mengecek kualitas data & distribusi 11 kategori, menghapus duplikat, lalu menghasilkan dataset siap latih di `data/dataset_clean.csv`.
-- `data/` — Dataset bersih hasil olahan (`dataset_clean.csv`) dan laporan eksplorasi (`eda_report.json`).
-- `artifacts/` — Tempat menyimpan file model terlatih (mis. `.joblib`) dan laporan evaluasi nanti pada Tahap 2.
+## Daftar Skrip & Urutan Pipeline
 
-## Alur Belajar & Pengerjaan
+| File | Tahap | Fungsi |
+| :--- | :--- | :--- |
+| `01_explore_and_clean.py` | Tahap 1 | Membaca `backend/data/Data Kuanti Utama.xlsx` (49.720 baris), deduplikasi & resolusi konflik antar-sheet menjadi `data/dataset_clean.csv` (24.175 teks unik) + `data/eda_report.json`. |
+| `02_train_baseline.py` | Tahap 2 | Melatih & membandingkan model klasik (TF-IDF kata + karakter + fitur paralinguistik) pada split stratified 80/20 (`19.340` train / `4.835` test). Output: `artifacts/pragmalens_baseline.joblib` & `artifacts/baseline_metrics.json`. |
+| `03_predict_manual.py` | Tahap 2.5 | CLI sederhana untuk menguji model TF-IDF baseline secara interaktif. |
+| `04_improve_and_2stage.py` | Tahap 3 | Deteksi noise label ekstrem (5-fold OOF → `data/suspected_label_noise.csv`, 470 baris) dan eksperimen arsitektur 2-tahap (`models_arch.py`). Output: `artifacts/stage3_metrics.json`. |
+| `05_train_indobert_colab.py` / `.ipynb` | Tahap 5 | Fine-tuning `indobenchmark/indobert-base-p1` di GPU T4 Google Colab pada split 80/20 yang sama. Output: `artifacts/indobert_metrics.json` & `indobert_pragmalens.zip`. |
+| `06_compare_models.py` | Tahap 6 | CLI perbandingan interaktif di terminal (`--model indobertweet`, `indobert`, `tfidf`, atau `both`). |
+| `07_train_indobertweet_colab.py` / `.ipynb` | Tahap 7 | Fine-tuning `indolem/indobertweet-base-uncased` di GPU T4 Google Colab (model pemenang saat ini). Output: `artifacts/indobertweet_metrics.json` & `indobertweet_pragmalens.zip`. |
 
-1. **Tahap 1 — Kenali & Rapikan Data (`01_explore_and_clean.py`)**
-2. **Tahap 2 — Latih Baseline Model (TF-IDF + Logistic Regression / LinearSVC) & Evaluasi**
-3. **Tahap 3 — Error Analysis & Peningkatan Akurasi**
-4. **Tahap 4 — Integrasi Model ke Backend FastAPI (`app/services/analyzer.py`)**
-5. **Tahap 5 (Opsional) — Upgrade ke IndoBERT dan bandingkan hasilnya dengan baseline**
+---
+
+## Ringkasan Performa pada 4.835 Data Uji (*Test Set*)
+
+| Model | Acc (Sopan/Tdk) | F1 (Sopan/Tdk) | Acc (11 Kelas) | Weighted F1 | Macro F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Baseline TF-IDF (`LogReg Balanced`) | 80,60% | 80,17% | 62,09% | 62,98% | 32,62% |
+| 2-Stage (`Cleaned + Unweighted 2B`) | 81,16% | 78,54% | 65,79% | 62,86% | 27,61% |
+| IndoBERT (`indobenchmark/indobert-base-p1`) | 82,67% | 81,96% | 64,67% | 64,92% | 33,31% |
+| **IndoBERTweet (`indolem/indobertweet-base-uncased`)** | **84,72%** | **84,07%** | **67,86%** | **67,87%** | **37,90%** |
+
+---
+
+## Menyiapkan Bobot Model Lokal (Tidak Masuk Git)
+
+Karena file bobot model (`~400 MB`) di-ignore oleh `.gitignore`, lakukan salah satu langkah berikut pada mesin baru:
+
+1. **Unduh arsip model (`indobertweet_pragmalens.zip`)** dari penyimpanan tim (Google Drive / Hugging Face Hub) lalu ekstrak ke:
+   ```text
+   backend/ml/artifacts/indobertweet_pragmalens/
+   ```
+   Pastikan di dalamnya terdapat `config.json`, `model.safetensors`, `tokenizer.json`, dan `tokenizer_config.json`.
+2. **Atau latih ulang sendiri di Google Colab (T4 GPU):** jalankan `07_train_indobertweet_colab.ipynb` dengan mengunggah `data/dataset_clean.csv` dan `data/suspected_label_noise.csv`.
+
+---
+
+## Uji Cepat di Terminal
+
+```powershell
+cd backend
+python ml/06_compare_models.py --model indobertweet
+```
+Tambahkan `--samples` untuk menjalankan 6 kalimat uji bawaan, atau `--model both` untuk membandingkan TF-IDF vs IndoBERTweet berdampingan.
