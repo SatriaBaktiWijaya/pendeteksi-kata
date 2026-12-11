@@ -320,13 +320,15 @@ function NeuralScannerStack({ activeColorHex, pulseTrigger, isDark }) {
     })
   })
 
-  // High-Contrast Inverted Hardware Palette (Space-Black chip on Light Mode, Brushed Silver-Titanium chip on Dark Mode)
-  const lowerChassisColor = isDark ? '#94A3B8' : '#070B16'
-  const upperDeckColor = isDark ? '#E2E8F0' : '#0F172A'
-  const barBodyColor = isDark ? '#CBD5E1' : '#1E293B'
-  const padColor = isDark ? '#94A3B8' : '#172033'
-  const gridMainColor = isDark ? '#94A3B8' : '#1E293B'
-  const gridCenterColor = isDark ? '#64748B' : '#334155'
+  // High-Contrast Hardware Palette:
+  // Dark Mode -> Brushed Silver-Titanium (untouched, super clean!)
+  // Light Mode -> Refined Anodized Space-Gray Titanium (elegant contrast without harsh pitch-black)
+  const lowerChassisColor = isDark ? '#94A3B8' : '#334155'
+  const upperDeckColor = isDark ? '#E2E8F0' : '#475569'
+  const barBodyColor = isDark ? '#CBD5E1' : '#64748B'
+  const padColor = isDark ? '#94A3B8' : '#334155'
+  const gridMainColor = isDark ? '#94A3B8' : '#64748B'
+  const gridCenterColor = isDark ? '#64748B' : '#94A3B8'
 
   return (
     <group ref={rootRef} position={[0, 0.04, 0]} rotation={[0.09, -0.34, 0]}>
@@ -343,8 +345,8 @@ function NeuralScannerStack({ activeColorHex, pulseTrigger, isDark }) {
         >
           <meshStandardMaterial
             color={lowerChassisColor}
-            roughness={isDark ? 0.28 : 0.24}
-            metalness={isDark ? 0.55 : 0.78}
+            roughness={isDark ? 0.28 : 0.26}
+            metalness={isDark ? 0.55 : 0.6}
           />
         </RoundedBox>
 
@@ -359,8 +361,8 @@ function NeuralScannerStack({ activeColorHex, pulseTrigger, isDark }) {
         >
           <meshStandardMaterial
             color={upperDeckColor}
-            roughness={isDark ? 0.32 : 0.36}
-            metalness={isDark ? 0.25 : 0.45}
+            roughness={isDark ? 0.32 : 0.34}
+            metalness={isDark ? 0.25 : 0.35}
           />
         </RoundedBox>
 
@@ -638,11 +640,11 @@ export default function Hero3DScene() {
 
                 <ContactShadows
                   position={[0, -1.16, 0]}
-                  opacity={isDark ? 0.52 : 0.28}
+                  opacity={isDark ? 0.52 : 0.2}
                   scale={8.8}
-                  blur={2.3}
+                  blur={isDark ? 2.3 : 2.8}
                   far={4}
-                  color={isDark ? '#000000' : '#334155'}
+                  color={isDark ? '#000000' : '#64748B'}
                 />
               </Canvas>
             </Suspense>
