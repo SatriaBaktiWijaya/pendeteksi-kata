@@ -15,6 +15,7 @@ Folder eksperimen, pembersihan dataset, pelatihan, dan evaluasi model Machine Le
 | `05_train_indobert_colab.py` / `.ipynb` | Tahap 5 | Fine-tuning `indobenchmark/indobert-base-p1` di GPU T4 Google Colab pada split 80/20 yang sama. Output: `artifacts/indobert_metrics.json` & `indobert_pragmalens.zip`. |
 | `06_compare_models.py` | Tahap 6 | CLI perbandingan interaktif di terminal (`--model indobertweet`, `indobert`, `tfidf`, atau `both`). |
 | `07_train_indobertweet_colab.py` / `.ipynb` | Tahap 7 | Fine-tuning `indolem/indobertweet-base-uncased` di GPU T4 Google Colab (model pemenang saat ini). Output: `artifacts/indobertweet_metrics.json` & `indobertweet_pragmalens.zip`. |
+| `08_export_onnx.py` | Tahap 8 | Ekspor `indobertweet_pragmalens/` menjadi `onnx/model_quantized.onnx` (Int8, ~110 MB) untuk inferensi browser (Transformers.js di Hugging Face Static Space) dan verifikasi kesamaan prediksi dengan PyTorch. |
 
 ---
 
@@ -29,16 +30,16 @@ Folder eksperimen, pembersihan dataset, pelatihan, dan evaluasi model Machine Le
 
 ---
 
-## Menyiapkan Bobot Model Lokal (Tidak Masuk Git)
+## Menyiapkan Bobot Model Lokal & Hugging Face Hub
 
-Karena file bobot model (`~400 MB`) di-ignore oleh `.gitignore`, lakukan salah satu langkah berikut pada mesin baru:
+Bobot model (`~440 MB`) di-ignore oleh `.gitignore`, dan sudah di-host di Hugging Face Hub:
+- **Repo Model:** [`satriaasli/pragmalens-indobertweet`](https://huggingface.co/satriaasli/pragmalens-indobertweet)
+- **Demo Browser (Static Space):** [`satriaasli/pragmalens-demo`](https://huggingface.co/spaces/satriaasli/pragmalens-demo)
 
-1. **Unduh arsip model (`indobertweet_pragmalens.zip`)** dari penyimpanan tim (Google Drive / Hugging Face Hub) lalu ekstrak ke:
-   ```text
-   backend/ml/artifacts/indobertweet_pragmalens/
-   ```
-   Pastikan di dalamnya terdapat `config.json`, `model.safetensors`, `tokenizer.json`, dan `tokenizer_config.json`.
-2. **Atau latih ulang sendiri di Google Colab (T4 GPU):** jalankan `07_train_indobertweet_colab.ipynb` dengan mengunggah `data/dataset_clean.csv` dan `data/suspected_label_noise.csv`.
+Pada mesin baru, Anda **tidak wajib** mengekstrak zip secara manual:
+1. **Otomatis lewat Hugging Face Hub (Default):** Jika folder `backend/ml/artifacts/indobertweet_pragmalens/` belum ada, backend (`app/services/local_ml.py`) otomatis mengunduh `satriaasli/pragmalens-indobertweet` saat pertama kali dipakai.
+2. **Atau manual offline:** Ekstrak `indobertweet_pragmalens.zip` ke `backend/ml/artifacts/indobertweet_pragmalens/` (berisi `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`).
+3. **Atau latih ulang di Google Colab (T4 GPU):** jalankan `07_train_indobertweet_colab.ipynb` dengan mengunggah `data/dataset_clean.csv` dan `data/suspected_label_noise.csv`.
 
 ---
 

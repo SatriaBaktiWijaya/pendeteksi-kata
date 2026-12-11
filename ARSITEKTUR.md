@@ -68,7 +68,7 @@ backend/
 
 ### Alur Inferensi Analisis (`services/analyzer.py` + `services/local_ml.py`)
 1. **Verified Exact Match:** Jika kalimat persis sama dengan entri `knowledge_base` yang sudah diverifikasi peneliti (`is_verified = True`), sistem memakai label terverifikasi tersebut (`confidence = 98%`).
-2. **IndoBERTweet Local Inference:** Semua kalimat lainnya diproses oleh `LocalMLEngine` (prioritas: `indobertweet_pragmalens/` → fallback `indobert_pragmalens/` → fallback `pragmalens_baseline.joblib`). Thread CPU dibatasi (`OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) agar hemat memori di Windows.
+2. **IndoBERTweet Local Inference + HF Hub Fallback:** Semua kalimat lainnya diproses oleh `LocalMLEngine` dengan urutan prioritas: folder lokal `indobertweet_pragmalens/` → auto-download Hugging Face Hub (`satriaasli/pragmalens-indobertweet`, dapat diatur lewat `PRAGMALENS_HF_MODEL_ID`) → fallback lokal `indobert_pragmalens/` → fallback `pragmalens_baseline.joblib`. Thread CPU dibatasi (`OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) agar hemat memori di Windows.
 3. **Pengayaan Paralinguistik & Kualitatif:** `analyze_paralinguistics()` mendeteksi rasio Capslock, Emoji (positif/negatif/multitafsir), partikel percakapan (`sih`, `kok`, `doang`, `dong`, dll.), dan penanda mitigasi untuk menyusun *highlighted phrases* dan penjelasan (*reasoning*) bersama Top-3 probabilitas kategori.
 
 ### Endpoint Utama
@@ -94,7 +94,11 @@ Model utama dilatih dari korpus kuantitatif **Data Kuanti Utama.xlsx** (24.175 t
 | IndoBERT (`indobert-base-p1`) | 82,67% | 64,67% | 64,92% | 33,31% | Eksperimen pembanding |
 | **IndoBERTweet (`indobertweet-base-uncased`)** | **84,72%** | **67,86%** | **67,87%** | **37,90%** | **Model Aktif Utama** |
 
-Detail lengkap skrip `01`–`07` dan panduan penempatan bobot model tersedia di [backend/ml/README.md](backend/ml/README.md).
+Detail lengkap skrip `01`–`08`, ekspor ONNX Int8 untuk browser, dan panduan penempatan bobot model tersedia di [backend/ml/README.md](backend/ml/README.md).
+
+### Integrasi Hugging Face Hub & Demo Publik
+- **Model Hub:** [`satriaasli/pragmalens-indobertweet`](https://huggingface.co/satriaasli/pragmalens-indobertweet) (menyimpan bobot PyTorch `model.safetensors` untuk backend FastAPI dan `onnx/model_quantized.onnx` untuk inferensi browser).
+- **Demo Publik (Static Space, Gratis):** [`https://huggingface.co/spaces/satriaasli/pragmalens-demo`](https://huggingface.co/spaces/satriaasli/pragmalens-demo) — kode sumber tersimpan di `hf_space/` (Transformers.js ONNX Int8 langsung di browser + detektor paralinguistik).
 
 ---
 

@@ -30,6 +30,7 @@ ARTIFACTS_DIR = BACKEND_DIR / "ml" / "artifacts"
 INDOBERTWEET_DIR = ARTIFACTS_DIR / "indobertweet_pragmalens"
 INDOBERT_DIR = ARTIFACTS_DIR / "indobert_pragmalens"
 TFIDF_PATH = ARTIFACTS_DIR / "pragmalens_baseline.joblib"
+DEFAULT_HF_MODEL_ID = os.getenv("PRAGMALENS_HF_MODEL_ID", "satriaasli/pragmalens-indobertweet")
 
 # Daftar sinyal paralinguistik & pragmatik (berdasarkan temuan kualitatif Bandung & Jakarta)
 POSITIVE_EMOJIS = {"🙏", "😍", "👍", "❤", "❤️", "🥰", "😊", "😁", "🎉", "✨", "🫶", "🤝", "💐"}
@@ -135,9 +136,11 @@ class LocalMLEngine:
 
     def get_status(self) -> dict[str, str | bool]:
         if INDOBERTWEET_DIR.exists():
-            preferred = "IndoBERTweet (indolem/indobertweet-base-uncased)"
+            preferred = "IndoBERTweet (local: indobertweet_pragmalens)"
+        elif DEFAULT_HF_MODEL_ID:
+            preferred = f"IndoBERTweet (HF Hub: {DEFAULT_HF_MODEL_ID})"
         elif INDOBERT_DIR.exists():
-            preferred = "IndoBERT (indobenchmark/indobert-base-p1)"
+            preferred = "IndoBERT (local: indobert_pragmalens)"
         elif TFIDF_PATH.exists():
             preferred = "TF-IDF + Logistic Regression"
         else:
@@ -154,33 +157,37 @@ class LocalMLEngine:
             if self._loaded:
                 return
 
-            # Prioritas 1: IndoBERTweet, Prioritas 2: IndoBERT
-            for model_dir, label in (
-                (INDOBERTWEET_DIR, "IndoBERTweet"),
-                (INDOBERT_DIR, "IndoBERT"),
-            ):
-                if model_dir.exists() and (model_dir / "config.json").exists():
-                    try:
-                        import torch  # type: ignore[import-not-found]
-                        from transformers import (  # type: ignore[import-not-found]
-                            AutoModelForSequenceClassification,
-                            AutoTokenizer,
-                        )
+            # Prioritas 1: IndoBERTweet lokal, Prioritas 2: HF Hub (satriaasli/pragmalens-indobertweet), Prioritas 3: IndoBERT lokal
+            candidates: list[tuple[str | Path, str]] = []
+            if INDOBERTWEET_DIR.exists() and (INDOBERTWEET_DIR / "config.json").exists():
+                candidates.append((INDOBERTWEET_DIR, "IndoBERTweet"))
+            if DEFAULT_HF_MODEL_ID:
+                candidates.append((DEFAULT_HF_MODEL_ID, "IndoBERTweet"))
+            if INDOBERT_DIR.exists() and (INDOBERT_DIR / "config.json").exists():
+                candidates.append((INDOBERT_DIR, "IndoBERT"))
 
-                        torch.set_num_threads(1)
-                        self._device = torch.device("cpu")
-                        self._tokenizer = AutoTokenizer.from_pretrained(model_dir)
-                        self._model = AutoModelForSequenceClassification.from_pretrained(model_dir).to(
-                            self._device
-                        )
-                        self._model.eval()
-                        self._backend_kind = "transformer"
-                        self._model_label = label
-                        self._loaded = True
-                        logger.info("Local ML Engine loaded: %s from %s", label, model_dir)
-                        return
-                    except Exception as exc:
-                        logger.warning("Gagal memuat %s (%s), mencoba fallback berikutnya.", label, exc)
+            for model_source, label in candidates:
+                try:
+                    import torch  # type: ignore[import-not-found]
+                    from transformers import (  # type: ignore[import-not-found]
+                        AutoModelForSequenceClassification,
+                        AutoTokenizer,
+                    )
+
+                    torch.set_num_threads(1)
+                    self._device = torch.device("cpu")
+                    self._tokenizer = AutoTokenizer.from_pretrained(model_source)
+                    self._model = AutoModelForSequenceClassification.from_pretrained(model_source).to(
+                        self._device
+                    )
+                    self._model.eval()
+                    self._backend_kind = "transformer"
+                    self._model_label = label
+                    self._loaded = True
+                    logger.info("Local ML Engine loaded: %s from %s", label, model_source)
+                    return
+                except Exception as exc:
+                    logger.warning("Gagal memuat %s dari %s (%s), mencoba fallback berikutnya.", label, model_source, exc)
 
             # Prioritas 3: TF-IDF Baseline
             if TFIDF_PATH.exists():

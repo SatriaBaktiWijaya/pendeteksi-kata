@@ -16,3 +16,6 @@ joblib
 torch
 transformers
 safetensors
+huggingface-hub
+onnx
+onnxruntime
