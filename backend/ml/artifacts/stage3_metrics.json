@@ -1,0 +1,46 @@
+{
+  "best_model": "2-Stage (Noise-Cleaned Train)",
+  "noise_removed_from_train": 470,
+  "baseline_reference": {
+    "model": "LogReg (Balanced)",
+    "train_seconds": 46.15,
+    "accuracy_11_class": 0.6209,
+    "macro_f1_11_class": 0.3262,
+    "weighted_f1_11_class": 0.6298,
+    "accuracy_2_class_main": 0.806,
+    "f1_2_class_main": 0.8017,
+    "composite_score": 0.478
+  },
+  "stage3_comparison": [
+    {
+      "model": "2-Stage (Raw Train)",
+      "train_seconds": 44.85,
+      "accuracy_11_class": 0.6335,
+      "macro_f1_11_class": 0.304,
+      "weighted_f1_11_class": 0.617,
+      "accuracy_2_class_main": 0.7942,
+      "f1_2_class_main": 0.7471,
+      "composite_score": 0.4605
+    },
+    {
+      "model": "2-Stage (Noise-Cleaned Train)",
+      "train_seconds": 43.66,
+      "accuracy_11_class": 0.635,
+      "macro_f1_11_class": 0.3018,
+      "weighted_f1_11_class": 0.6194,
+      "accuracy_2_class_main": 0.7983,
+      "f1_2_class_main": 0.7552,
+      "composite_score": 0.4606
+    },
+    {
+      "model": "2-Stage (Cleaned + Unweighted 2B)",
+      "train_seconds": 39.39,
+      "accuracy_11_class": 0.6579,
+      "macro_f1_11_class": 0.2761,
+      "weighted_f1_11_class": 0.6286,
+      "accuracy_2_class_main": 0.8116,
+      "f1_2_class_main": 0.7854,
+      "composite_score": 0.4524
+    }
+  ]
+}

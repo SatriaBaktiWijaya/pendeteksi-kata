@@ -1,0 +1,162 @@
+{
+  "best_model": "LogReg (Balanced)",
+  "dataset_rows": 24175,
+  "train_rows": 19340,
+  "test_rows": 4835,
+  "comparison": [
+    {
+      "model": "LogReg (Standard)",
+      "train_seconds": 60.65,
+      "accuracy_11_class": 0.655,
+      "macro_f1_11_class": 0.2655,
+      "weighted_f1_11_class": 0.6171,
+      "accuracy_2_class_main": 0.7979,
+      "f1_2_class_main": 0.7619,
+      "composite_score": 0.4413
+    },
+    {
+      "model": "LogReg (Balanced)",
+      "train_seconds": 46.15,
+      "accuracy_11_class": 0.6209,
+      "macro_f1_11_class": 0.3262,
+      "weighted_f1_11_class": 0.6298,
+      "accuracy_2_class_main": 0.806,
+      "f1_2_class_main": 0.8017,
+      "composite_score": 0.478
+    },
+    {
+      "model": "LinearSVC (Calibrated)",
+      "train_seconds": 18.61,
+      "accuracy_11_class": 0.6529,
+      "macro_f1_11_class": 0.257,
+      "weighted_f1_11_class": 0.6118,
+      "accuracy_2_class_main": 0.7895,
+      "f1_2_class_main": 0.748,
+      "composite_score": 0.4344
+    }
+  ],
+  "top_confusions": [
+    {
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 10,
+      "predicted_name": "Keluhan/emosional",
+      "count": 247
+    },
+    {
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 2,
+      "predicted_name": "Kesopanan negatif",
+      "count": 180
+    },
+    {
+      "true_code": 10,
+      "true_name": "Keluhan/emosional",
+      "predicted_code": 1,
+      "predicted_name": "Kesopanan positif",
+      "count": 164
+    },
+    {
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 7,
+      "predicted_name": "Teguran",
+      "count": 79
+    },
+    {
+      "true_code": 2,
+      "true_name": "Kesopanan negatif",
+      "predicted_code": 1,
+      "predicted_name": "Kesopanan positif",
+      "count": 63
+    },
+    {
+      "true_code": 4,
+      "true_name": "Menghina",
+      "predicted_code": 6,
+      "predicted_name": "Memarahi",
+      "count": 60
+    },
+    {
+      "true_code": 10,
+      "true_name": "Keluhan/emosional",
+      "predicted_code": 4,
+      "predicted_name": "Menghina",
+      "count": 60
+    },
+    {
+      "true_code": 4,
+      "true_name": "Menghina",
+      "predicted_code": 10,
+      "predicted_name": "Keluhan/emosional",
+      "count": 53
+    }
+  ],
+  "sample_high_confidence_errors": [
+    {
+      "confidence": 0.9835,
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 4,
+      "predicted_name": "Menghina",
+      "text": "Ah tolol ni"
+    },
+    {
+      "confidence": 0.9782,
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 10,
+      "predicted_name": "Keluhan/emosional",
+      "text": "Anjir a1 \n@idnewcastle_"
+    },
+    {
+      "confidence": 0.9737,
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 2,
+      "predicted_name": "Kesopanan negatif",
+      "text": "WARNING SPOILER (jaga2) \n\nguys minta ripiw nya dong. ani! ini bagus ga? ada harem kah? spoiler tipis juga gapapa. kalau dikasih rate, berapa dari 10 bagi kalian?"
+    },
+    {
+      "confidence": 0.9705,
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 10,
+      "predicted_name": "Keluhan/emosional",
+      "text": "bjir kok w baru liat"
+    },
+    {
+      "confidence": 0.9704,
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 2,
+      "predicted_name": "Kesopanan negatif",
+      "text": "kak telyu! nanya dong, buat IF semester 2 (aku maba), matkulnya udh dipaketin lg apa kita milih ya? thanks"
+    },
+    {
+      "confidence": 0.9594,
+      "true_code": 6,
+      "true_name": "Memarahi",
+      "predicted_code": 10,
+      "predicted_name": "Keluhan/emosional",
+      "text": "stress anjir"
+    },
+    {
+      "confidence": 0.9541,
+      "true_code": 4,
+      "true_name": "Menghina",
+      "predicted_code": 10,
+      "predicted_name": "Keluhan/emosional",
+      "text": "ga peka bjir"
+    },
+    {
+      "confidence": 0.9448,
+      "true_code": 1,
+      "true_name": "Kesopanan positif",
+      "predicted_code": 2,
+      "predicted_name": "Kesopanan negatif",
+      "text": "Guys boleh kasih gue review dan rate soal anime ini gak ya? Soalnya gue baru nyoba nonton hehe thanks before!! -anf!"
+    }
+  ]
+}
