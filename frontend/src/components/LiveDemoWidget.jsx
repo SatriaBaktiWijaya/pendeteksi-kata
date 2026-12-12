@@ -7,8 +7,8 @@ import {
   Cpu,
   Database,
   Send,
-  Sparkles,
 } from 'lucide-react'
+import AsikLogo from './AsikLogo.tsx'
 import { API_BASE_URL, getCategoryMeta } from '../data/samples.js'
 import { AiScanningOverlay, AnimatedCounter } from './motion/MotionPrimitives.jsx'
 
@@ -112,7 +112,7 @@ export default function LiveDemoWidget() {
       setResult(data)
     } catch (err) {
       if (err instanceof TypeError) {
-        setError('Server backend belum aktif di http://localhost:8000.')
+        setError('Server backend belum dapat dihubungi. Pastikan layanan API sedang aktif.')
       } else {
         setError(err.message || 'Gagal menjalankan analisis demo.')
       }
@@ -146,9 +146,9 @@ export default function LiveDemoWidget() {
 
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-widest text-[#00F0FF] uppercase">
-                <Sparkles className="h-3.5 w-3.5" />
-                INTERACTIVE LIVE TEXT DEMO • TANPA LOGIN
+              <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-widest text-[#00F0FF] uppercase">
+                <AsikLogo size="xs" showText={false} />
+                SIMULASI LIVE TEXT ASIK! • TANPA LOGIN
               </span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 Uji Langsung Detektor Kesantunan (IndoBERTweet)
@@ -280,7 +280,7 @@ export default function LiveDemoWidget() {
                           </>
                         ) : (
                           <>
-                            <Sparkles className="h-3.5 w-3.5 text-violet-600 dark:text-[#00F0FF]" />
+                            <Cpu className="h-3.5 w-3.5 text-violet-600 dark:text-[#00F0FF]" />
                             IndoBERTweet ML
                           </>
                         )}

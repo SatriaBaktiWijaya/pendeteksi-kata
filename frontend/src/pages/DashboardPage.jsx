@@ -430,13 +430,13 @@ export default function DashboardPage() {
 
   const handleLoadFiveSamplesFromEmpty = () => {
     setInputText(QUICK_SAMPLES.fiveRandom)
-    const textarea = document.getElementById('pragmalens-textarea')
+    const textarea = document.getElementById('asik-textarea')
     textarea?.focus()
     textarea?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   const handleFocusInput = () => {
-    const textarea = document.getElementById('pragmalens-textarea')
+    const textarea = document.getElementById('asik-textarea')
     textarea?.focus()
     textarea?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Moon, Sparkles, Sun } from 'lucide-react'
+import { Cpu, Moon, Sun } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext.jsx'
 
 export function PageTransition({ children }) {
@@ -48,7 +48,7 @@ export function AnimatedCounter({ value, suffix = '', duration = 650 }) {
   )
 }
 
-export function AiScanningOverlay({ label = 'AI Pragmatics Engine sedang memindai tuturan...' }) {
+export function AiScanningOverlay({ label = 'Mesin Analisis ASIK! sedang memindai tuturan...' }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -84,12 +84,12 @@ export function AiScanningOverlay({ label = 'AI Pragmatics Engine sedang meminda
         </div>
 
         <div className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-[#00F0FF]">
-          <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+          <Cpu className="h-3.5 w-3.5 animate-pulse" />
           <span>{label}</span>
         </div>
 
         <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
-          Dataset-First Lookup → Gemini 3.5 Flash Lite Inference
+          Dataset-First Lookup → IndoBERTweet Local ML Inference
         </div>
       </div>
     </motion.div>

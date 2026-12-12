@@ -29,7 +29,7 @@ export default function PrintableReport({ projectName, results, chiSquare }) {
       {/* Report Header */}
       <div className="border-b-2 border-slate-900 pb-4">
         <div className="font-mono text-xs tracking-widest text-slate-600 uppercase">
-          PragmaLens — Ilmu Komunikasi Telkom University
+          ASIK! (Arena Simulasi Interaksi &amp; Komunikasi) — A Game by Ruang Santun • Telkom University
         </div>
         <h1 className="mt-1 text-2xl font-bold text-slate-950">
           Laporan Analisis Kesantunan Bahasa: {projectName}

@@ -9,9 +9,9 @@ import {
   Loader2,
   Lock,
   Mail,
-  ScanEye,
   ShieldCheck,
 } from 'lucide-react'
+import AsikLogo from '../components/AsikLogo.tsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 export default function LoginPage() {
@@ -33,7 +33,7 @@ export default function LoginPage() {
       navigate('/dashboard')
     } catch (err) {
       if (err instanceof TypeError) {
-        setError('Tidak dapat terhubung ke server backend (http://localhost:8000).')
+        setError('Tidak dapat terhubung ke server backend. Pastikan layanan API sedang aktif.')
       } else {
         setError(err.message || 'Gagal login.')
       }
@@ -73,13 +73,13 @@ export default function LoginPage() {
           />
 
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#00F0FF]/35 bg-gradient-to-br from-[#00F0FF]/20 to-[#7C3AED]/25 shadow-[0_0_20px_rgba(0,240,255,0.2)]">
-              <ScanEye className="h-6 w-6 text-[#00F0FF]" />
-            </div>
+            <AsikLogo size="lg" showText={false} />
             <div>
-              <h1 className="text-xl font-bold text-white">Login Peneliti &amp; Admin</h1>
-              <p className="font-mono text-[11px] text-slate-400">
-                PragmaLens • Telkom University Bandung
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+                Login Peneliti &amp; Admin
+              </h1>
+              <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                ASIK! • A Game by Ruang Santun • Telkom University
               </p>
             </div>
           </div>

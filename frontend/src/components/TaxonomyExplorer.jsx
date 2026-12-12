@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BookOpen, Sparkles } from 'lucide-react'
+import { BookOpen, Layers } from 'lucide-react'
 
 const EXPLORER_ITEMS = [
   {
@@ -160,7 +160,7 @@ export default function TaxonomyExplorer() {
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5 dark:border-white/10">
             <div>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-widest text-sky-600 uppercase dark:text-[#00F0FF]">
-                <Sparkles className="h-3.5 w-3.5" />
+                <Layers className="h-3.5 w-3.5" />
                 INTERACTIVE 11-CATEGORY EXPLORER
               </span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">

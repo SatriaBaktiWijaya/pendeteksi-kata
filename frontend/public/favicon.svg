@@ -1,0 +1,23 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="asik-fav-back" x1="6" y1="7" x2="45" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="asik-fav-front" x1="23" y1="22" x2="58" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="asik-fav-accent" x1="37" y1="27" x2="44" y2="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <path d="M16 7H35C40.5228 7 45 11.4772 45 17V27C45 32.5228 40.5228 37 35 37H19.8L10.8 43.2C9.6 44.03 8 43.17 8 41.72V35.4C6.74 33.78 6 31.74 6 29.5V17C6 11.4772 10.4772 7 16 7Z" fill="url(#asik-fav-back)" />
+  <circle cx="15.5" cy="17.5" r="2.4" fill="#FFFFFF" fill-opacity="0.95" />
+  <circle cx="23.5" cy="17.5" r="2.4" fill="#FFFFFF" fill-opacity="0.95" />
+  <circle cx="31.5" cy="17.5" r="2.4" fill="#FFFFFF" fill-opacity="0.95" />
+  <path d="M32 22H49C53.9706 22 58 26.0294 58 31V42C58 44.18 57.22 46.18 55.93 47.74V54.72C55.93 56.17 54.33 57.03 53.13 56.2L44.2 50H32C27.0294 50 23 45.9706 23 41V31C23 26.0294 27.0294 22 32 22Z" fill="url(#asik-fav-front)" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.6" />
+  <rect x="37.8" y="27.2" width="5.4" height="11.2" rx="2.7" fill="url(#asik-fav-accent)" />
+  <circle cx="40.5" cy="43.5" r="2.9" fill="url(#asik-fav-accent)" />
+</svg>

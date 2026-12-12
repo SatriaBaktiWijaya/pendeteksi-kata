@@ -6,7 +6,7 @@ import {
   useScroll,
   useTransform,
 } from 'framer-motion'
-import { CheckCircle2, Cpu, Database, Layers, Sparkles } from 'lucide-react'
+import { CheckCircle2, Cpu, Database, Layers } from 'lucide-react'
 
 const SCANNER_SAMPLES = [
   {
@@ -139,7 +139,7 @@ export default function HeroScannerWindow() {
             <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]" />
             <span className="ml-2 font-mono text-[11px] font-medium text-slate-600 dark:text-slate-400">
-              pragmalens://live-scanner.ts
+              asik://live-scanner.ts
             </span>
           </div>
 
@@ -250,8 +250,8 @@ export default function HeroScannerWindow() {
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3 w-3 text-violet-600 dark:text-[#00F0FF]" />
-                        AI Learned
+                        <Cpu className="h-3 w-3 text-violet-600 dark:text-[#00F0FF]" />
+                        IndoBERTweet ML
                       </>
                     )}
                   </span>

@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
+  Cpu,
   FileSpreadsheet,
   FileText,
   Loader2,
   RotateCcw,
-  Sparkles,
   UploadCloud,
   X,
 } from 'lucide-react'
@@ -222,11 +222,11 @@ export default function InputCard({
       {/* TAB 1: LIVE TEXT / PASTE */}
       {activeTab === 'live' ? (
         <div className="mt-4">
-          <label htmlFor="pragmalens-textarea" className="sr-only">
+          <label htmlFor="asik-textarea" className="sr-only">
             Masukkan 1 atau banyak komentar Bahasa Indonesia
           </label>
           <textarea
-            id="pragmalens-textarea"
+            id="asik-textarea"
             rows={4}
             value={inputText}
             onChange={(e) => onInputChange(e.target.value)}
@@ -343,7 +343,7 @@ export default function InputCard({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" />
+                    <Cpu className="h-4 w-4" />
                     Analisis Teks
                   </>
                 )}
@@ -460,7 +460,7 @@ export default function InputCard({
                         </>
                       ) : (
                         <>
-                          <Sparkles className="h-4 w-4" />
+                          <Cpu className="h-4 w-4" />
                           Analisis Batch Dataset
                         </>
                       )}
@@ -474,7 +474,7 @@ export default function InputCard({
                         <span className="text-[#00F0FF]">
                           {batchProgress === 100
                             ? 'Batch selesai dianalisis & disimpan!'
-                            : 'Menjalankan Hybrid Engine (Dataset-First → Gemini AI)...'}
+                            : 'Menjalankan Hybrid Engine (Dataset-First → IndoBERTweet ML)...'}
                         </span>
                         <span className="font-bold text-white">{batchProgress}%</span>
                       </div>

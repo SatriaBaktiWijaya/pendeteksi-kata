@@ -1,0 +1,29 @@
+# Systemd Service — Civica / PragmaLens FastAPI Backend
+# Salin ke: /etc/systemd/system/pragmalens-backend.service
+# Aktifkan:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now pragmalens-backend
+#   sudo systemctl status pragmalens-backend
+
+[Unit]
+Description=PragmaLens / Civica FastAPI Backend (Uvicorn + SQLite)
+After=network.target
+
+[Service]
+Type=simple
+# Sesuaikan User/Group dengan user Linux di server Anda (misal: ubuntu / www-data)
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/pendeteksi-kata/backend
+EnvironmentFile=/opt/pendeteksi-kata/backend/.env
+# Gunakan 1 worker agar penulisan SQLite (pragmalens.db) aman tanpa lock contention
+ExecStart=/opt/pendeteksi-kata/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+
+# Hardening dasar
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

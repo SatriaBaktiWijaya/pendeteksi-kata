@@ -5,7 +5,7 @@ const ThemeContext = createContext(null)
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('pragmalens-theme') || 'dark'
+      return localStorage.getItem('asik-theme') || 'dark'
     } catch {
       return 'dark'
     }
@@ -21,7 +21,7 @@ export function ThemeProvider({ children }) {
       root.classList.add('dark')
     }
     try {
-      localStorage.setItem('pragmalens-theme', theme)
+      localStorage.setItem('asik-theme', theme)
     } catch {
       // ignore storage errors
     }

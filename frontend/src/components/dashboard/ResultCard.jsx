@@ -4,7 +4,6 @@ import {
   Database,
   MessageSquareText,
   Pencil,
-  Sparkles,
 } from 'lucide-react'
 import { getCategoryMeta } from '../../data/samples.js'
 
@@ -108,7 +107,7 @@ export default function ResultCard({ item, index, onEdit }) {
               </>
             ) : (
               <>
-                <Sparkles className="h-3 w-3 text-violet-600 dark:text-[#00F0FF]" />
+                <Cpu className="h-3 w-3 text-violet-600 dark:text-[#00F0FF]" />
                 IndoBERTweet ML
               </>
             )}

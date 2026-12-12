@@ -3,7 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Environment, RoundedBox } from '@react-three/drei'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import * as THREE from 'three'
-import { Database, Radio, Sparkles as SparklesIcon, Zap } from 'lucide-react'
+import { Cpu, Database, Radio, Zap } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext.jsx'
 
 const CHAT_CARDS = [
@@ -781,7 +781,7 @@ export default function Hero3DScene() {
                     {card.icon === 'dataset' ? (
                       <Database className="h-2.5 w-2.5" />
                     ) : card.icon === 'ai' ? (
-                      <SparklesIcon className="h-2.5 w-2.5" />
+                      <Cpu className="h-2.5 w-2.5" />
                     ) : (
                       <Zap className="h-2.5 w-2.5" />
                     )}

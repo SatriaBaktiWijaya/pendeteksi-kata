@@ -10,10 +10,10 @@ import {
   Gamepad2,
   LogOut,
   Plus,
-  ScanEye,
   ShieldCheck,
   X,
 } from 'lucide-react'
+import AsikLogo from '../AsikLogo.tsx'
 
 export default function DashboardSidebar({
   user,
@@ -49,18 +49,13 @@ export default function DashboardSidebar({
     <aside className="flex h-full w-[256px] shrink-0 flex-col border-r border-[#00F0FF]/15 bg-[#0B1120]/80 backdrop-blur-xl">
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between border-b border-[#00F0FF]/15 px-4">
-        <Link to="/" className="group flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#00F0FF]/30 bg-gradient-to-br from-[#00F0FF]/20 to-[#7C3AED]/25 shadow-[0_0_18px_rgba(0,240,255,0.16)]">
-            <ScanEye className="h-4 w-4 text-[#00F0FF]" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-base font-bold tracking-tight text-white">
-              Pragma<span className="text-[#00F0FF]">Lens</span>
-            </span>
-            <span className="font-mono text-[9px] tracking-wider text-slate-400">
-              Telkom University
-            </span>
-          </div>
+        <Link to="/" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
+          <AsikLogo
+            size="sm"
+            showText
+            showSubtitle
+            subtitle="Ruang Santun • Tel-U"
+          />
         </Link>
 
         {mobileOpen && (
@@ -119,6 +114,22 @@ export default function DashboardSidebar({
               </span>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectTab('quick-count')
+              onCloseMobile?.()
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+              activeTab === 'quick-count'
+                ? 'border-[#00FFA3]/45 bg-[#00FFA3]/12 text-[#00FFA3]'
+                : 'border-transparent text-slate-300 hover:border-[#00FFA3]/20 hover:bg-[#030712]/60 hover:text-white'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4 shrink-0" />
+            <span>Rekap &amp; Telemetri Quest</span>
+          </button>
         </div>
 
         {isAdmin && (
@@ -127,22 +138,6 @@ export default function DashboardSidebar({
               Panel Admin Quest
             </div>
             <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTab('quick-count')
-                  onCloseMobile?.()
-                }}
-                className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
-                  activeTab === 'quick-count'
-                    ? 'border-[#00FFA3]/45 bg-[#00FFA3]/12 text-[#00FFA3]'
-                    : 'border-transparent text-slate-300 hover:border-[#00FFA3]/20 hover:bg-[#030712]/60 hover:text-white'
-                }`}
-              >
-                <BarChart3 className="h-4 w-4 shrink-0" />
-                <span>Quick Count Quest</span>
-              </button>
-
               <button
                 type="button"
                 onClick={() => {
