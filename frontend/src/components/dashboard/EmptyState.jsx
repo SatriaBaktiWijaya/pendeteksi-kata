@@ -1,4 +1,4 @@
-import { ArrowUp, Radar, Sparkles } from 'lucide-react'
+import { ArrowUp, Cpu, Radar } from 'lucide-react'
 
 export default function EmptyState({ onLoadFiveSamples, onFocusInput }) {
   return (
@@ -18,7 +18,7 @@ export default function EmptyState({ onLoadFiveSamples, onFocusInput }) {
         </div>
 
         <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#00F0FF]/20 bg-[#030712]/80 px-3.5 py-1 font-mono text-[11px] text-[#00F0FF]">
-          READY FOR PRAGMATIC INFERENCE
+          ASIK! • SIAP ANALISIS INDOBERTWEET
         </div>
 
         <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
@@ -28,8 +28,8 @@ export default function EmptyState({ onLoadFiveSamples, onFocusInput }) {
         <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
           Masukkan komentar Bahasa Indonesia pada panel{' '}
           <span className="font-medium text-slate-200">Live Text / Paste</span> di atas, atau muat
-          5 sampel komentar acak untuk melihat pemetaan 4 Kuadran Pragmatik, distribusi gaya
-          bahasa, dan penalaran Explainable AI secara real-time.
+          5 sampel komentar acak untuk melihat pemetaan 11 Kategori Resmi, frekuensi keyword, dan
+          Uji Chi-Square secara real-time.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -38,7 +38,7 @@ export default function EmptyState({ onLoadFiveSamples, onFocusInput }) {
             onClick={onLoadFiveSamples}
             className="btn-gradient-cyber inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-slate-950 sm:text-sm"
           >
-            <Sparkles className="h-4 w-4" />
+            <Cpu className="h-4 w-4" />
             Muat 5 Komentar Acak
           </button>
 

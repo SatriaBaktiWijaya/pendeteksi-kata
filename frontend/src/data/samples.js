@@ -1,4 +1,6 @@
-export const API_BASE_URL = 'http://localhost:8000'
+const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+// Default relative path ('') agar semua request API lewat 1 origin (Vite proxy / Nginx / Cloudflare Tunnel)
+export const API_BASE_URL = rawApiUrl
 
 export const TAXONOMY_11 = [
   { code: 1, main_category: 'Kesopanan', category_name: 'Kesopanan positif', color: '#00FFA3' },
@@ -122,7 +124,7 @@ export function exportClientCsvFallback(projectName, results) {
   const link = document.createElement('a')
   const safeName = projectName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'dataset'
   link.href = url
-  link.setAttribute('download', `pragmalens-${safeName}.csv`)
+  link.setAttribute('download', `asik-${safeName}.csv`)
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

@@ -9,9 +9,12 @@ load_dotenv(BASE_DIR / ".env")
 
 
 def _parse_allowed_origins() -> list[str]:
-    raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    raw = os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,http://172.197.160.49,http://172.197.160.49:5173",
+    )
     origins = [origin.strip() for origin in raw.split(",") if origin.strip() and origin.strip() != "*"]
-    return origins or ["http://localhost:5173"]
+    return origins or ["http://localhost:5173", "http://172.197.160.49"]
 
 
 def _parse_bool(name: str, default: bool) -> bool:

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Gamepad2, LayoutDashboard, Menu, ScanEye, X } from 'lucide-react'
+import { Gamepad2, LayoutDashboard, Menu, X } from 'lucide-react'
+import AsikLogo from './AsikLogo.tsx'
 import { ThemeToggleButton } from './motion/MotionPrimitives.jsx'
 
 const navItems = [
@@ -40,19 +41,14 @@ export default function Navbar() {
             scrolled ? 'h-14' : 'h-16 max-w-7xl lg:px-8'
           }`}
         >
-          {/* Logo */}
-          <Link to="/" className="group flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-400/40 bg-gradient-to-br from-[#00F0FF]/20 to-[#7C3AED]/25 shadow-[0_0_20px_rgba(0,240,255,0.18)] transition-transform duration-200 group-hover:scale-105">
-              <ScanEye className="h-4 w-4 text-sky-600 dark:text-[#00F0FF]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                Pragma<span className="text-sky-600 dark:text-[#00F0FF]">Lens</span>
-              </span>
-              <span className="font-mono text-[9px] tracking-wider text-slate-500 dark:text-slate-400">
-                Telkom University
-              </span>
-            </div>
+          {/* Logo ASIK! */}
+          <Link to="/" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
+            <AsikLogo
+              size="md"
+              showText
+              showSubtitle
+              subtitle="A Game by Ruang Santun"
+            />
           </Link>
 
           {/* Desktop Nav */}

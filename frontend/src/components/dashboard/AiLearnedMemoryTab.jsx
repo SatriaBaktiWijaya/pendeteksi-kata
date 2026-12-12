@@ -3,10 +3,10 @@ import {
   BrainCircuit,
   CheckCircle2,
   Clock,
+  Cpu,
   Loader2,
   RefreshCw,
   Search,
-  Sparkles,
 } from 'lucide-react'
 import { API_BASE_URL, TAXONOMY_11 } from '../../data/samples.js'
 
@@ -189,12 +189,12 @@ export default function AiLearnedMemoryTab({
               ) : filteredEntries.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-12 text-center text-slate-400">
-                    <Sparkles className="mx-auto mb-2 h-6 w-6 text-violet-400" />
+                    <Cpu className="mx-auto mb-2 h-6 w-6 text-violet-400" />
                     <p className="font-medium text-slate-200">
                       Belum ada kosakata baru pada filter ini.
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      Analisis teks/CSV baru di tab Text &amp; CSV Analyzer agar Gemini API
+                      Analisis teks/CSV baru di tab Text &amp; CSV Analyzer agar model IndoBERTweet
                       menangkap kosakata slang baru secara otomatis.
                     </p>
                   </td>

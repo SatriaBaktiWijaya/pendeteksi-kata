@@ -3,13 +3,13 @@ import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowRight,
   BrainCircuit,
+  Cpu,
   Database,
   FileSpreadsheet,
   Gamepad2,
   Lock,
   ShieldCheck,
   Sigma,
-  Sparkles,
   Zap,
 } from 'lucide-react'
 import { SpotlightCard } from './motion/SaasPrimitives.jsx'
@@ -43,33 +43,34 @@ export default function BentoShowcase() {
             Dirancang untuk Akurasi Riset &amp; Pengalaman Kelas Produksi
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-            Menggabungkan efisiensi korpus lokal Telkom University, penalaran Gemini AI, eksperimen
-            partisipatif publik, dan statistik siap publikasi.
+            Menggabungkan efisiensi korpus lokal Telkom University, model lokal IndoBERTweet ML,
+            simulasi gamifikasi lintas budaya, dan statistik siap publikasi.
           </p>
         </motion.div>
 
         {/* ASYMMETRIC BENTO GRID */}
         <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {/* CARD 1 (col-span-2): Hybrid Dataset-First & Self-Learning AI */}
+          {/* CARD 1 (col-span-2): Hybrid Dataset-First & IndoBERTweet ML */}
           <SpotlightCard className="p-6 sm:p-7 lg:col-span-2">
             <div className="flex h-full flex-col justify-between gap-6">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 font-mono text-[11px] font-semibold text-sky-700 dark:border-[#00F0FF]/35 dark:bg-[#00F0FF]/10 dark:text-[#00F0FF]">
                     <BrainCircuit className="h-3.5 w-3.5" />
-                    HYBRID ENGINE
+                    HYBRID ENGINE ASIK!
                   </span>
                   <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    Dataset-First → Gemini 3.5 Flash Lite
+                    Dataset-First → IndoBERTweet ML
                   </span>
                 </div>
 
                 <h3 className="mt-4 text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">
-                  Dataset-First Lookup &amp; Self-Learning AI Memory
+                  Dataset-First Lookup &amp; IndoBERTweet Local ML
                 </h3>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Komentar dicocokkan lebih dulu ke 3.441 pola korpus riset secara instan. Kosakata
-                  slang baru otomatis dianalisis Gemini AI lalu disimpan sebagai memori riset baru.
+                  Komentar dicocokkan lebih dulu ke 3.441+ pola korpus riset secara instan. Kosakata
+                  slang baru otomatis dianalisis model lokal IndoBERTweet lalu disimpan sebagai
+                  memori riset baru.
                 </p>
               </div>
 
@@ -79,7 +80,7 @@ export default function BentoShowcase() {
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 font-semibold text-sky-700 dark:border-[#00F0FF]/40 dark:bg-[#00F0FF]/10 dark:text-[#00F0FF]">
                     <Database className="h-3.5 w-3.5" />
-                    Dataset (3.441 pola)
+                    Dataset (3.441+ pola)
                   </span>
 
                   <motion.div
@@ -97,7 +98,7 @@ export default function BentoShowcase() {
                   </span>
                 </div>
 
-                {/* Path B: Slang Baru -> Gemini AI -> Memory */}
+                {/* Path B: Slang Baru -> IndoBERTweet ML -> Memory */}
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                   <span className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                     Slang Baru (&quot;delulu&quot;)
@@ -110,8 +111,8 @@ export default function BentoShowcase() {
                     transition={{ duration: 2.6, repeat: Infinity }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-2.5 py-1.5 font-semibold text-violet-700 dark:border-[#7C3AED]/50 dark:bg-[#7C3AED]/20 dark:text-violet-200"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Gemini AI
+                    <Cpu className="h-3.5 w-3.5" />
+                    IndoBERTweet ML
                   </motion.span>
 
                   <ArrowRight className="h-4 w-4 text-emerald-500" />

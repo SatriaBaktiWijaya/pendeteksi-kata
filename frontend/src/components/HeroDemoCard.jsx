@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CheckCircle2, Cpu, Database, Layers, Sparkles } from 'lucide-react'
+import { CheckCircle2, Cpu, Database, Layers } from 'lucide-react'
 
 const TAXONOMY_PREVIEWS = [
   {
@@ -113,8 +113,8 @@ export default function HeroDemoCard() {
         transition={{ duration: 8, delay: 1.1, ease: 'easeInOut', repeat: Infinity }}
         className="pointer-events-none absolute -bottom-2 right-6 z-20 hidden items-center gap-1.5 rounded-full border border-violet-300/80 bg-white/90 px-3 py-1 font-mono text-[10px] font-semibold text-violet-700 shadow-lg backdrop-blur-md sm:inline-flex dark:border-[#7C3AED]/50 dark:bg-[#0B1120]/90 dark:text-violet-200"
       >
-        <Sparkles className="h-3 w-3" />
-        AI Learned
+        <Cpu className="h-3 w-3" />
+        IndoBERTweet ML
       </motion.div>
 
       {/* Ambient glow behind card */}
@@ -235,7 +235,7 @@ export default function HeroDemoCard() {
               </>
             ) : (
               <>
-                <Sparkles className="h-3.5 w-3.5 text-violet-600 dark:text-[#00F0FF]" />
+                <Cpu className="h-3.5 w-3.5 text-violet-600 dark:text-[#00F0FF]" />
                 ai_learned
               </>
             )}
