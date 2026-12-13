@@ -422,7 +422,7 @@ export default function LiveDemoWidget() {
                     </div>
                   </div>
 
-                  {/* Geo-Squad Reaction + Highlighted Original Text */}
+                  {/* Geo-Squad Reaction + Highlighted Original Text + Signal Chips */}
                   <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-3 sm:flex-col sm:gap-1.5 sm:text-center">
                       <GeoSquadAvatar
@@ -442,31 +442,139 @@ export default function LiveDemoWidget() {
                       )}
                     </div>
 
-                    <p className="flex-1 text-base leading-relaxed font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
-                      &ldquo;
-                      <HighlightedPreview
-                        text={result.original_text}
-                        phrases={
-                          result.highlighted_phrases?.length
-                            ? result.highlighted_phrases
-                            : result.detected_keywords
-                        }
-                        color={activeColor}
-                      />
-                      &rdquo;
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base leading-relaxed font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
+                        &ldquo;
+                        <HighlightedPreview
+                          text={result.original_text}
+                          phrases={
+                            result.highlighted_phrases?.length
+                              ? result.highlighted_phrases
+                              : result.detected_keywords
+                          }
+                          color={activeColor}
+                        />
+                        &rdquo;
+                      </p>
+
+                      {result.paralinguistic_signals?.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          {result.paralinguistic_signals.map((signal) => (
+                            <span
+                              key={signal}
+                              className="inline-flex items-center rounded-full border border-[#D6E5F2] bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#4B587C] dark:border-white/15 dark:bg-[#1C254A] dark:text-[#CBD5E1]"
+                            >
+                              <AppleEmojiText text={signal} />
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  {/* 1-Sentence Reasoning */}
-                  <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-white p-4 dark:border-white/15 dark:bg-[#1C254A]">
-                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#3B5BFF] uppercase dark:text-[#1CE3C8]">
-                      <Cpu className="h-3.5 w-3.5" />
-                      Analisis Model &amp; Paralinguistik
+                  {/* Slim Top-3 Probability Distribution (ML Only) */}
+                  {result.top_predictions?.length > 1 && (
+                    <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-white px-4 py-3 dark:border-white/15 dark:bg-[#1C254A]">
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold tracking-wide text-[#4B587C] uppercase dark:text-[#94A3B8]">
+                          Kemungkinan Kategori
+                        </span>
+                        <span className="text-[11px] font-medium text-[#4B587C]/80 dark:text-[#94A3B8]/80">
+                          Top {result.top_predictions.length} IndoBERTweet
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        {result.top_predictions.map((pred, idx) => {
+                          const predMeta = getCategoryMeta(pred.category_code)
+                          const predColor = getThemeCategoryColor(predMeta, isDark)
+                          const isTop = idx === 0
+                          const barWidth = Math.max(2, Math.min(100, Number(pred.probability) || 0))
+
+                          return (
+                            <button
+                              key={pred.category_code}
+                              type="button"
+                              onClick={() => {
+                                if (!isTop && !correctionSent) {
+                                  setCorrectedCode(pred.category_code)
+                                  setCorrectionOpen(true)
+                                }
+                              }}
+                              title={
+                                isTop
+                                  ? `Prediksi utama: ${pred.category_name}`
+                                  : `Klik jika menurutmu lebih tepat sebagai ${pred.category_name}`
+                              }
+                              className={`group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition ${
+                                isTop
+                                  ? 'cursor-default'
+                                  : 'cursor-pointer hover:bg-[#EEF6FB] dark:hover:bg-white/5'
+                              }`}
+                            >
+                              <div className="flex w-36 shrink-0 items-center gap-2 sm:w-44">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: predColor, opacity: isTop ? 1 : 0.7 }}
+                                />
+                                <span
+                                  className={`truncate text-xs ${
+                                    isTop
+                                      ? 'font-bold text-[#1A2347] dark:text-[#F7FCFF]'
+                                      : 'font-medium text-[#4B587C] group-hover:text-[#1A2347] dark:text-[#B8C5E6] dark:group-hover:text-[#F7FCFF]'
+                                  }`}
+                                >
+                                  {pred.category_name}
+                                </span>
+                              </div>
+
+                              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E2EEF7] dark:bg-white/10">
+                                <motion.div
+                                  initial={{ width: 0 }}
+                                  animate={{ width: `${barWidth}%` }}
+                                  transition={{ duration: 0.45, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                  className="h-full rounded-full"
+                                  style={{
+                                    backgroundColor: predColor,
+                                    opacity: isTop ? 1 : 0.65,
+                                  }}
+                                />
+                              </div>
+
+                              <span
+                                className={`allo-tnum w-11 shrink-0 text-right text-xs ${
+                                  isTop
+                                    ? 'font-bold text-[#1A2347] dark:text-[#F7FCFF]'
+                                    : 'font-semibold text-[#4B587C] dark:text-[#94A3B8]'
+                                }`}
+                              >
+                                {Number(pred.probability).toFixed(1)}%
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
-                    <p className="prose-measure text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
-                      <AppleEmojiText text={result.reasoning} />
-                    </p>
-                  </div>
+                  )}
+
+                  {/* Concise Summary Line (de-duplicated when probability bars are shown) */}
+                  {(() => {
+                    const cleanReasoning =
+                      result.top_predictions?.length > 1
+                        ? String(result.reasoning || '')
+                            .replace(/\s*Alternatif terdekat:[^.]*\./i, '')
+                            .trim()
+                        : result.reasoning
+                    if (!cleanReasoning) return null
+                    return (
+                      <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#D6E5F2]/80 bg-white/80 px-3.5 py-2.5 text-xs leading-relaxed text-[#4B587C] dark:border-white/10 dark:bg-[#1C254A]/70 dark:text-[#B8C5E6]">
+                        <Cpu className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#3B5BFF] dark:text-[#1CE3C8]" />
+                        <p>
+                          <AppleEmojiText text={cleanReasoning} />
+                        </p>
+                      </div>
+                    )
+                  })()}
 
                   {/* User Correction / Active Learning Feedback Panel */}
                   <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-white p-4 dark:border-white/15 dark:bg-[#1C254A]">

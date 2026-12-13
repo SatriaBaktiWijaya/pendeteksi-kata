@@ -64,11 +64,13 @@ class LocalPrediction:
 class ParalinguisticInfo:
     notes: list[str]
     highlighted_tokens: list[str]
+    signals: list[str]
 
 
 def analyze_paralinguistics(text: str) -> ParalinguisticInfo:
     notes: list[str] = []
     tokens: list[str] = []
+    signals: list[str] = []
 
     # 1. Deteksi Capslock
     alpha_chars = [ch for ch in text if ch.isalpha()]
@@ -77,9 +79,11 @@ def analyze_paralinguistics(text: str) -> ParalinguisticInfo:
     if len(alpha_chars) >= 6 and (len(upper_chars) / len(alpha_chars)) >= 0.55:
         notes.append("Paralinguistik Capslock dominan (berpotensi memberi kesan penekanan atau nada tinggi)")
         tokens.extend(allcaps_words[:3])
+        signals.append("Capslock dominan")
     elif len(allcaps_words) >= 2:
         notes.append(f"Terdapat kata berhuruf kapital penuh ({', '.join(allcaps_words[:3])}) sebagai penekanan")
         tokens.extend(allcaps_words[:3])
+        signals.append("Kapital penekanan")
 
     # 2. Deteksi Emoji
     found_pos = [e for e in POSITIVE_EMOJIS if e in text]
@@ -88,14 +92,17 @@ def analyze_paralinguistics(text: str) -> ParalinguisticInfo:
     if found_neg:
         notes.append(f"Emoji bernuansa negatif/ketidaksenangan terdeteksi ({' '.join(found_neg[:3])})")
         tokens.extend(found_neg[:3])
+        signals.append(f"Emoji negatif {' '.join(found_neg[:2])}")
     if found_pos:
         notes.append(f"Emoji positif/mitigasi terdeteksi ({' '.join(found_pos[:3])}) yang melembutkan nada tuturan")
         tokens.extend(found_pos[:3])
+        signals.append(f"Emoji positif {' '.join(found_pos[:2])}")
     if found_amb:
         notes.append(
             f"Emoji multitafsir terdeteksi ({' '.join(found_amb[:3])}) — dalam konteks kritik/respon singkat dapat bermakna pasif-agresif"
         )
         tokens.extend(found_amb[:3])
+        signals.append(f"Emoji multitafsir {' '.join(found_amb[:2])}")
 
     # 3. Deteksi Partikel Wacana (temuan kualitatif Bandung & Jakarta)
     lower = text.lower()
@@ -105,6 +112,7 @@ def analyze_paralinguistics(text: str) -> ParalinguisticInfo:
     if found_particles:
         notes.append(f"Partikel percakapan terdeteksi ({', '.join(found_particles[:3])})")
         tokens.extend(found_particles[:3])
+        signals.append(f"Partikel: {', '.join(found_particles[:2])}")
 
     # 4. Penanda Mitigasi / Kesopanan
     found_mitigation = [
@@ -112,9 +120,11 @@ def analyze_paralinguistics(text: str) -> ParalinguisticInfo:
     ]
     if found_mitigation:
         tokens.extend(found_mitigation[:3])
+        signals.append(f"Mitigasi: {found_mitigation[0]}")
 
     dedup_tokens = list(dict.fromkeys(tokens))[:5]
-    return ParalinguisticInfo(notes=notes, highlighted_tokens=dedup_tokens)
+    dedup_signals = list(dict.fromkeys(signals))[:4]
+    return ParalinguisticInfo(notes=notes, highlighted_tokens=dedup_tokens, signals=dedup_signals)
 
 
 class LocalMLEngine:

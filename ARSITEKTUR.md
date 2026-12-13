@@ -79,7 +79,7 @@ backend/
 | :--- | :--- | :--- |
 | `GET` | `/health` | Cek status server, jumlah entri KB, dan model ML yang aktif |
 | `GET` | `/api/taxonomy` | Daftar resmi 11 kategori kesantunan/ketidaksopanan |
-| `POST` | `/api/demo/analyze` | Analisis 1 kalimat publik (tanpa login, rate-limit 15 req/menit) |
+| `POST` | `/api/demo/analyze` | Analisis 1 kalimat publik (tanpa login, rate-limit 15 req/menit) + `top_predictions` (Top-3 ML) & `paralinguistic_signals` |
 | `POST` | `/api/analyze` | Analisis 1–100 kalimat dari Dashboard |
 | `POST` | `/api/upload/preview` & `/api/analyze-batch` | Pratinjau & analisis file CSV/Excel |
 | `POST` | `/api/stats/chi-square` | Uji statistik Chi-Square Goodness-of-Fit |
@@ -133,11 +133,11 @@ frontend/
     └── components/
         ├── AppleEmoji.jsx          # Renderer emoji bergaya Apple/macOS (CDN emoji-datasource-apple + fallback otomatis) & helper teks
         ├── AsikLogo.tsx            # Logo flat-geometric ASIK! (Cobalt, Mint, Lilac Pink, Deep Navy) + public/favicon.svg
-        ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (Sapa, Rama, Sindi, Cemo, Roni, Bara, Tegu, Ceci, Pantik, Sambat, Gema) + dialog reaktif
+        ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (Sapa, Rama, Sindi, Cemo, Roni, Bara, Tegu, Ceci, Pantik, Sambat, Gema) + dialog reaktif via Portal viewport-aware
         ├── QuestPersonaCard.jsx    # Kartu Persona Komunikasi bergaya Spotify Wrapped + Interactive Holographic Foil & ekspor PNG
         ├── Navbar.jsx              # Navigasi global dengan <AsikLogo />, skip-link, tablet-safe & toggle tema
         ├── HeroGeometricScene.jsx  # Komposisi ubin segitiga Bauhaus + kartu simulasi chat interaktif
-        ├── LiveDemoWidget.jsx      # 1 Input Bar publik yang langsung memanggil /api/demo/analyze (IndoBERTweet)
+        ├── LiveDemoWidget.jsx      # 1 Input Bar publik yang langsung memanggil /api/demo/analyze (IndoBERTweet) + bar distribusi probabilitas Top-3, chip paralinguistik, & panel koreksi label
         ├── BentoShowcase.jsx       # Ringkasan kapabilitas riset, Chi-Square, Quest, dan audit keamanan
         ├── TaxonomyExplorer.jsx    # Eksplorasi interaktif 11 kategori kesantunan
         └── dashboard/              # InputCard, ResultCard, AnalyticsSection, KpiSummaryRow, EditLabelModal, dll.

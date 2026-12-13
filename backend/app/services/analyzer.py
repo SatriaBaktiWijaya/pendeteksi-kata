@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.models import AutoLabelRule, KnowledgeBase
-from app.schemas import AnalysisResult
+from app.schemas import AnalysisResult, TopPredictionItem
 from app.services.local_ml import analyze_paralinguistics, get_local_ml_engine
 from app.taxonomy import get_category_by_code
 
@@ -312,6 +312,7 @@ class HybridPragmaLensAnalyzer:
                     highlighted_phrases=matched_phrases,
                     confidence_score=98 if matched_rule.rule_type == "exact" else 95,
                     reasoning=" ".join(reasoning_parts),
+                    paralinguistic_signals=para.signals,
                 )
                 continue
 
@@ -340,6 +341,7 @@ class HybridPragmaLensAnalyzer:
                     highlighted_phrases=[original_text],
                     confidence_score=98,
                     reasoning=" ".join(reasoning_parts),
+                    paralinguistic_signals=para.signals,
                 )
             else:
                 pending_for_ml.append((idx, original_text))
@@ -391,6 +393,17 @@ class HybridPragmaLensAnalyzer:
                 if para.notes:
                     reasoning_parts.append("Catatan paralinguistik: " + "; ".join(para.notes) + ".")
 
+                top_preds = [
+                    TopPredictionItem(
+                        category_code=code,
+                        category_name=get_category_by_code(code).category_name,
+                        main_category=get_category_by_code(code).main_category,
+                        probability=round(float(pct), 1),
+                    )
+                    for idx_p, (code, _name, pct) in enumerate(pred.top3)
+                    if idx_p == 0 or pct >= 1.0
+                ]
+
                 final_results[orig_idx] = AnalysisResult(
                     id=str(uuid4()),
                     original_text=original_text,
@@ -402,6 +415,8 @@ class HybridPragmaLensAnalyzer:
                     highlighted_phrases=highlighted,
                     confidence_score=pred.confidence_score,
                     reasoning=" ".join(reasoning_parts),
+                    top_predictions=top_preds,
+                    paralinguistic_signals=para.signals,
                 )
 
         return [final_results[idx] for idx in range(len(texts))]
