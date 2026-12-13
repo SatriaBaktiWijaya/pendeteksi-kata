@@ -21,6 +21,7 @@ import {
   getThemeCategoryColor,
 } from '../data/samples.js'
 import { AiScanningOverlay, AnimatedCounter } from './motion/MotionPrimitives.jsx'
+import { BahasaAsikTrigger, useBahasaAsikInfo } from './BahasaAsikModal.jsx'
 import { AppleEmojiText } from './AppleEmoji.jsx'
 import GeoSquadAvatar, {
   GEO_SQUAD_MAP,
@@ -94,6 +95,7 @@ function HighlightedPreview({ text, phrases, color }) {
 export default function LiveDemoWidget() {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
+  const { openInfo } = useBahasaAsikInfo()
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
@@ -247,7 +249,10 @@ export default function LiveDemoWidget() {
                   Ketik satu kalimat atau pilih preset untuk melihat reaksi{' '}
                   <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">Geo-Squad</span>{' '}
                   dan 11 kategori kesantunan{' '}
-                  <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">BahasaAsik</span>.
+                  <BahasaAsikTrigger className="text-[#1A2347] dark:text-[#F7FCFF]">
+                    BahasaAsik
+                  </BahasaAsikTrigger>
+                  .
                 </p>
               </div>
             </div>
@@ -406,10 +411,15 @@ export default function LiveDemoWidget() {
                             Kamus Terverifikasi
                           </>
                         ) : (
-                          <>
+                          <button
+                            type="button"
+                            onClick={openInfo}
+                            title="Pelajari cara kerja model BahasaAsik"
+                            className="inline-flex cursor-pointer items-center gap-1.5 underline decoration-dotted underline-offset-2 transition hover:opacity-80"
+                          >
                             <Cpu className="h-3.5 w-3.5" />
                             BahasaAsik
-                          </>
+                          </button>
                         )}
                       </span>
                     </div>
@@ -479,9 +489,14 @@ export default function LiveDemoWidget() {
                         <span className="text-[11px] font-bold tracking-wide text-[#4B587C] uppercase dark:text-[#94A3B8]">
                           Kemungkinan Kategori
                         </span>
-                        <span className="text-[11px] font-medium text-[#4B587C]/80 dark:text-[#94A3B8]/80">
+                        <button
+                          type="button"
+                          onClick={openInfo}
+                          title="Pelajari cara kerja model BahasaAsik"
+                          className="cursor-pointer text-[11px] font-medium text-[#4B587C]/80 underline decoration-dotted underline-offset-2 transition hover:text-[#3B5BFF] dark:text-[#94A3B8]/80 dark:hover:text-[#1CE3C8]"
+                        >
                           Top {result.top_predictions.length} BahasaAsik
-                        </span>
+                        </button>
                       </div>
 
                       <div className="space-y-2">

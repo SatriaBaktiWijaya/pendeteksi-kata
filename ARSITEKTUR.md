@@ -134,6 +134,7 @@ frontend/
         ├── AppleEmoji.jsx          # Renderer emoji bergaya Apple/macOS (CDN emoji-datasource-apple + fallback otomatis) & helper teks
         ├── AsikLogo.tsx            # Logo flat-geometric ASIK! (Cobalt, Mint, Lilac Pink, Deep Navy) + public/favicon.svg
         ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (Sapa, Rama, Sindi, Cemo, Roni, Bara, Tegu, Ceci, Pantik, Sambat, Gema) + dialog reaktif via Portal viewport-aware
+        ├── BahasaAsikModal.jsx     # Pop-up interaktif (Portal) penjelasan asal data riset & animasi 3 tahap cara kerja model BahasaAsik + BahasaAsikTrigger global
         ├── QuestPersonaCard.jsx    # Kartu Persona Komunikasi bergaya Spotify Wrapped + Interactive Holographic Foil & ekspor PNG
         ├── Navbar.jsx              # Navigasi global dengan <AsikLogo />, skip-link, tablet-safe & toggle tema
         ├── HeroGeometricScene.jsx  # Komposisi ubin segitiga Bauhaus + kartu simulasi chat interaktif

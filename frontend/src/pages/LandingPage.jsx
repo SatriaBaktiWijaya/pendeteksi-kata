@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Gamepad2, Play } from 'lucide-react'
 import AsikLogo from '../components/AsikLogo.tsx'
 import Navbar from '../components/Navbar.jsx'
 import HeroGeometricScene, { HERO_SHOWCASE } from '../components/HeroGeometricScene.jsx'
+import { BahasaAsikTrigger } from '../components/BahasaAsikModal.jsx'
 import AppleEmoji, { preloadAppleEmojis } from '../components/AppleEmoji.jsx'
 import LiveDemoWidget from '../components/LiveDemoWidget.jsx'
 import BentoShowcase from '../components/BentoShowcase.jsx'
@@ -225,8 +226,11 @@ export default function LandingPage() {
                   </span>{' '}
                   oleh Ruang Santun, Ilmu Komunikasi Telkom University. Platform gamifikasi dan
                   detektor kesantunan berbasis{' '}
+                  <BahasaAsikTrigger className="text-[#1A2347] dark:text-[#F7FCFF]">
+                    BahasaAsik
+                  </BahasaAsikTrigger>{' '}
                   <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                    BahasaAsik &amp; Paralinguistik
+                    &amp; Paralinguistik
                   </span>{' '}
                   dengan klasifikasi 11 kategori resmi siap uji Chi-Square &amp; SPSS.
                 </motion.p>
@@ -269,7 +273,13 @@ export default function LandingPage() {
                       {countAcc.toFixed(1).replace('.', ',')}%
                     </div>
                     <div className="mt-1 text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                      Akurasi BahasaAsik
+                      Akurasi{' '}
+                      <BahasaAsikTrigger
+                        showIcon={false}
+                        className="text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]"
+                      >
+                        BahasaAsik
+                      </BahasaAsikTrigger>
                     </div>
                   </div>
                   <div>
