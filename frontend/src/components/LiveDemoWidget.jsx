@@ -4,13 +4,22 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Cpu,
   Database,
+  Flag,
+  Loader2,
   Send,
+  Sparkles,
   X,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext.jsx'
-import { API_BASE_URL, getCategoryMeta, getThemeCategoryColor } from '../data/samples.js'
+import {
+  API_BASE_URL,
+  TAXONOMY_11,
+  getCategoryMeta,
+  getThemeCategoryColor,
+} from '../data/samples.js'
 import { AiScanningOverlay, AnimatedCounter } from './motion/MotionPrimitives.jsx'
 import GeoSquadAvatar, {
   GEO_SQUAD_MAP,
@@ -83,6 +92,14 @@ export default function LiveDemoWidget() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
 
+  // User Correction / Active-Learning Feedback state
+  const [correctionOpen, setCorrectionOpen] = useState(false)
+  const [correctedCode, setCorrectedCode] = useState(3)
+  const [correctionNote, setCorrectionNote] = useState('')
+  const [submittingCorrection, setSubmittingCorrection] = useState(false)
+  const [correctionSent, setCorrectionSent] = useState(false)
+  const [correctionError, setCorrectionError] = useState(null)
+
   const runDemoAnalyze = async (targetText) => {
     const cleaned = (targetText ?? text).trim()
     if (cleaned.length < 2) {
@@ -93,6 +110,10 @@ export default function LiveDemoWidget() {
     setLoading(true)
     setError(null)
     setResult(null)
+    setCorrectionOpen(false)
+    setCorrectionSent(false)
+    setCorrectionError(null)
+    setCorrectionNote('')
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/demo/analyze`, {
@@ -116,6 +137,8 @@ export default function LiveDemoWidget() {
 
       const data = await response.json()
       setResult(data)
+      // Default suggestion to Sarkastik [3] if model predicted Kesopanan, else next category
+      setCorrectedCode(data.category_code === 3 ? 1 : 3)
     } catch (err) {
       if (err instanceof TypeError) {
         setError('Tidak dapat terhubung ke server analisis. Pastikan backend aktif lalu coba lagi.')
@@ -130,6 +153,51 @@ export default function LiveDemoWidget() {
   const handleSubmit = (event) => {
     event.preventDefault()
     runDemoAnalyze(text)
+  }
+
+  const handleSubmitCorrection = async (event) => {
+    event.preventDefault()
+    if (!result || submittingCorrection || correctionSent) return
+
+    setSubmittingCorrection(true)
+    setCorrectionError(null)
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/feedback`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          original_text: result.original_text,
+          model_category_code: result.category_code,
+          model_confidence: result.confidence_score,
+          model_engine:
+            result.detection_source === 'auto_label'
+              ? 'AutoLabel'
+              : result.detection_source === 'dataset'
+                ? 'KnowledgeBase'
+                : 'IndoBERTweet',
+          user_category_code: Number(correctedCode),
+          user_note: correctionNote.trim() || null,
+          source_page: 'live_demo',
+        }),
+      })
+      if (!response.ok) {
+        let message = `Gagal mengirim koreksi (HTTP ${response.status}).`
+        try {
+          const payload = await response.json()
+          if (payload?.detail) message = payload.detail
+        } catch {
+          // fallback
+        }
+        throw new Error(message)
+      }
+      setCorrectionSent(true)
+      setCorrectionOpen(false)
+    } catch (err) {
+      setCorrectionError(err.message || 'Gagal menyimpan koreksi ke server.')
+    } finally {
+      setSubmittingCorrection(false)
+    }
   }
 
   const meta = result ? getCategoryMeta(result.category_code) : null
@@ -313,12 +381,19 @@ export default function LiveDemoWidget() {
 
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
-                          result.detection_source === 'dataset'
-                            ? 'border-[#1CE3C8]/50 bg-[#1CE3C8]/15 text-[#0B7A6C] dark:text-[#1CE3C8]'
-                            : 'border-[#3B5BFF]/30 bg-[#3B5BFF]/10 text-[#3B5BFF] dark:border-[#7DD3FC]/35 dark:bg-[#7DD3FC]/12 dark:text-[#7DD3FC]'
+                          result.detection_source === 'auto_label'
+                            ? 'border-[#6F6EFF]/40 bg-[#6F6EFF]/12 text-[#3B5BFF] dark:border-[#F3A8F2]/40 dark:bg-[#F3A8F2]/15 dark:text-[#F3A8F2]'
+                            : result.detection_source === 'dataset'
+                              ? 'border-[#1CE3C8]/50 bg-[#1CE3C8]/15 text-[#0B7A6C] dark:text-[#1CE3C8]'
+                              : 'border-[#3B5BFF]/30 bg-[#3B5BFF]/10 text-[#3B5BFF] dark:border-[#7DD3FC]/35 dark:bg-[#7DD3FC]/12 dark:text-[#7DD3FC]'
                         }`}
                       >
-                        {result.detection_source === 'dataset' ? (
+                        {result.detection_source === 'auto_label' ? (
+                          <>
+                            <Sparkles className="h-3.5 w-3.5" />
+                            Auto-Label Terkurasi
+                          </>
+                        ) : result.detection_source === 'dataset' ? (
                           <>
                             <Database className="h-3.5 w-3.5" />
                             Kamus Terverifikasi
@@ -384,6 +459,129 @@ export default function LiveDemoWidget() {
                     <p className="prose-measure text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
                       {result.reasoning}
                     </p>
+                  </div>
+
+                  {/* User Correction / Active Learning Feedback Panel */}
+                  <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-white p-4 dark:border-white/15 dark:bg-[#1C254A]">
+                    {correctionSent ? (
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#0B7A6C] dark:text-[#1CE3C8]">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>
+                          Terima kasih! Koreksimu ({getCategoryMeta(correctedCode).category_name})
+                          sudah masuk database Supabase untuk direview &amp; dijadikan auto-label
+                          oleh peneliti.
+                        </span>
+                      </div>
+                    ) : !correctionOpen ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
+                          Prediksi model kurang tepat (misalnya harusnya <strong>Sarkastik</strong>)?
+                          Bantu latih sistem dengan mengirim koreksi.
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setCorrectionOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B5BFF]/35 bg-[#3B5BFF]/10 px-3 py-1.5 text-xs font-bold text-[#3B5BFF] transition hover:bg-[#3B5BFF]/18 dark:border-[#1CE3C8]/40 dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8] dark:hover:bg-[#1CE3C8]/20"
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                          Koreksi Label
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleSubmitCorrection} className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#1A2347] dark:text-[#F7FCFF]">
+                            Kirim Koreksi Label ke Peneliti
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setCorrectionOpen(false)}
+                            className="text-xs font-semibold text-[#4B587C] hover:text-[#1A2347] dark:text-[#B8C5E6] dark:hover:text-[#F7FCFF]"
+                          >
+                            Batal
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                          <div className="flex items-center gap-2.5 sm:col-span-6">
+                            <GeoSquadAvatar
+                              categoryCode={Number(correctedCode)}
+                              size="xs"
+                              isDark={isDark}
+                              interactive={false}
+                              clickable={false}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <label
+                                htmlFor="demo-correction-code"
+                                className="mb-1 block text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]"
+                              >
+                                Seharusnya Kategori:
+                              </label>
+                              <select
+                                id="demo-correction-code"
+                                value={correctedCode}
+                                onChange={(e) => setCorrectedCode(Number(e.target.value))}
+                                className="w-full rounded-lg border border-[#D6E5F2] bg-[#F7FCFF] px-2.5 py-2 text-xs font-semibold text-[#1A2347] focus:border-[#3B5BFF] focus:outline-none dark:border-white/15 dark:bg-[#141B38] dark:text-[#F7FCFF] dark:focus:border-[#1CE3C8]"
+                              >
+                                {TAXONOMY_11.map((cat) => (
+                                  <option key={cat.code} value={cat.code}>
+                                    [{cat.code}] {cat.category_name} ({cat.main_category})
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="sm:col-span-6">
+                            <label
+                              htmlFor="demo-correction-note"
+                              className="mb-1 block text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]"
+                            >
+                              Alasan Singkat (Opsional):
+                            </label>
+                            <input
+                              id="demo-correction-note"
+                              type="text"
+                              maxLength={240}
+                              value={correctionNote}
+                              onChange={(e) => setCorrectionNote(e.target.value)}
+                              placeholder="Mis. pujian sarkastik karena baru datang telat..."
+                              className="w-full rounded-lg border border-[#D6E5F2] bg-[#F7FCFF] px-3 py-2 text-xs text-[#1A2347] placeholder:text-[#4B587C]/65 focus:border-[#3B5BFF] focus:outline-none dark:border-white/15 dark:bg-[#141B38] dark:text-[#F7FCFF] dark:focus:border-[#1CE3C8]"
+                            />
+                          </div>
+                        </div>
+
+                        {correctionError && (
+                          <div
+                            role="alert"
+                            className="rounded-lg border border-[#E11D48]/35 bg-[#E11D48]/10 px-3 py-2 text-xs font-medium text-[#BE123C] dark:border-[#FB7185]/35 dark:bg-[#FB7185]/12 dark:text-[#FDA4AF]"
+                          >
+                            {correctionError}
+                          </div>
+                        )}
+
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={submittingCorrection}
+                            className="btn-gradient-cyber inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold disabled:opacity-50"
+                          >
+                            {submittingCorrection ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                Menyimpan...
+                              </>
+                            ) : (
+                              <>
+                                <Send className="h-3.5 w-3.5" />
+                                Kirim Koreksi ke Review
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
 
                   {/* Bottom CTA to Dashboard */}

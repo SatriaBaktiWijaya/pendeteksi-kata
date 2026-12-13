@@ -65,9 +65,12 @@ export default function DashboardPage() {
   const [chiSquare, setChiSquare] = useState(null)
   const [chiSquareLoading, setChiSquareLoading] = useState(false)
 
-  // Tab 2: AI Learned Memory
+  // Tab 2: AI Learned Memory + Feedback Review + Auto-Label Rules
   const [aiLearnedEntries, setAiLearnedEntries] = useState([])
   const [memoryLoading, setMemoryLoading] = useState(false)
+  const [feedbackEntries, setFeedbackEntries] = useState([])
+  const [autoLabelRules, setAutoLabelRules] = useState([])
+  const [feedbackLoading, setFeedbackLoading] = useState(false)
 
   // Tab 3: Admin Quick Count Quest
   const [quickCountData, setQuickCountData] = useState(null)
@@ -120,6 +123,29 @@ export default function DashboardPage() {
     }
   }, [user])
 
+  const fetchFeedbackAndRules = useCallback(async () => {
+    if (!user) return
+    setFeedbackLoading(true)
+    try {
+      const [fbRes, rulesRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/feedback?limit=250`, { credentials: 'include' }),
+        fetch(`${API_BASE_URL}/api/auto-label-rules`, { credentials: 'include' }),
+      ])
+      if (fbRes.ok) {
+        const fbData = await fbRes.json()
+        setFeedbackEntries(Array.isArray(fbData) ? fbData : [])
+      }
+      if (rulesRes.ok) {
+        const rulesData = await rulesRes.json()
+        setAutoLabelRules(Array.isArray(rulesData) ? rulesData : [])
+      }
+    } catch {
+      // keep existing
+    } finally {
+      setFeedbackLoading(false)
+    }
+  }, [user])
+
   const fetchQuickCount = useCallback(async () => {
     if (!isAdmin) return
     setQuickCountLoading(true)
@@ -160,11 +186,20 @@ export default function DashboardPage() {
     if (!user) return
     checkApiHealth()
     fetchAiLearnedMemory()
+    fetchFeedbackAndRules()
     if (isAdmin) {
       fetchQuickCount()
       fetchPendingQuestions()
     }
-  }, [user, isAdmin, checkApiHealth, fetchAiLearnedMemory, fetchQuickCount, fetchPendingQuestions])
+  }, [
+    user,
+    isAdmin,
+    checkApiHealth,
+    fetchAiLearnedMemory,
+    fetchFeedbackAndRules,
+    fetchQuickCount,
+    fetchPendingQuestions,
+  ])
 
   // Real-time Chi-Square calculation whenever results change
   useEffect(() => {
@@ -374,6 +409,37 @@ export default function DashboardPage() {
 
       const updatedFromServer = response.ok ? await response.json() : null
 
+      // Optional: save correction into Supabase feedback queue & auto-approve rule
+      if (patchPayload.save_to_feedback && patchPayload.original_text) {
+        try {
+          await fetch(`${API_BASE_URL}/api/feedback`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              original_text: patchPayload.original_text,
+              model_category_code: patchPayload.previous_category_code || patchPayload.category_code,
+              model_confidence: patchPayload.previous_confidence_score ?? 0,
+              model_engine:
+                patchPayload.previous_detection_source === 'auto_label'
+                  ? 'AutoLabel'
+                  : patchPayload.previous_detection_source === 'dataset'
+                    ? 'KnowledgeBase'
+                    : 'IndoBERTweet',
+              user_category_code: patchPayload.category_code,
+              user_note: patchPayload.researcher_note,
+              suggested_pattern: patchPayload.suggested_pattern || null,
+              source_page: 'dashboard',
+              auto_approve: !isGuest,
+              rule_type: patchPayload.rule_type || 'exact',
+            }),
+          })
+          fetchFeedbackAndRules()
+        } catch {
+          // non-blocking
+        }
+      }
+
       updateActiveProject((project) => ({
         ...project,
         results: project.results.map((item) => {
@@ -426,7 +492,9 @@ export default function DashboardPage() {
       ? Math.round(((results.length - editedCount) / results.length) * 100)
       : 100
 
-  const unverifiedMemoryCount = aiLearnedEntries.filter((e) => !e.is_verified).length
+  const unverifiedMemoryCount =
+    aiLearnedEntries.filter((e) => !e.is_verified).length +
+    feedbackEntries.filter((f) => f.status === 'pending').length
 
   const handleLoadFiveSamplesFromEmpty = () => {
     setInputText(QUICK_SAMPLES.fiveRandom)
@@ -512,13 +580,20 @@ export default function DashboardPage() {
             {activeTab === 'memory' && (
               <AiLearnedMemoryTab
                 entries={aiLearnedEntries}
-                loading={memoryLoading}
-                onRefresh={fetchAiLearnedMemory}
+                feedbackEntries={feedbackEntries}
+                autoLabelRules={autoLabelRules}
+                loading={memoryLoading || feedbackLoading}
+                isGuest={isGuest}
+                onRefresh={() => {
+                  fetchAiLearnedMemory()
+                  fetchFeedbackAndRules()
+                }}
                 onEntryUpdated={(updated) => {
                   setAiLearnedEntries((prev) =>
                     prev.map((item) => (item.id === updated.id ? updated : item)),
                   )
                 }}
+                onFeedbackChanged={fetchFeedbackAndRules}
               />
             )}
 

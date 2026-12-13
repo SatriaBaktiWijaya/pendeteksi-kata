@@ -4,6 +4,7 @@ import {
   Database,
   MessageSquareText,
   Pencil,
+  Sparkles,
 } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { getCategoryMeta, getThemeCategoryColor } from '../../data/samples.js'
@@ -59,6 +60,7 @@ export default function ResultCard({ item, index, onEdit }) {
   const meta = getCategoryMeta(item.category_code)
   const accentColor = getThemeCategoryColor(meta, isDark)
   const isDataset = item.detection_source === 'dataset'
+  const isAutoLabel = item.detection_source === 'auto_label'
 
   return (
     <article className="glass-panel glass-panel-hover relative overflow-hidden rounded-2xl p-5">
@@ -93,17 +95,26 @@ export default function ResultCard({ item, index, onEdit }) {
 
           <span
             title={
-              isDataset
-                ? 'Cocok persis dengan entri yang diverifikasi peneliti di Knowledge Base'
-                : 'Diklasifikasikan oleh model lokal IndoBERTweet'
+              isAutoLabel
+                ? 'Cocok dengan aturan Auto-Label Terkurasi (Exact / Pola Frasa) dari peneliti'
+                : isDataset
+                  ? 'Cocok persis dengan entri yang diverifikasi peneliti di Knowledge Base'
+                  : 'Diklasifikasikan oleh model lokal IndoBERTweet'
             }
             className={`inline-flex items-center gap-1 text-xs font-semibold ${
-              isDataset
-                ? 'text-[#0B7A6C] dark:text-[#1CE3C8]'
-                : 'text-[#3B5BFF] dark:text-[#7DD3FC]'
+              isAutoLabel
+                ? 'text-[#6F6EFF] dark:text-[#F3A8F2]'
+                : isDataset
+                  ? 'text-[#0B7A6C] dark:text-[#1CE3C8]'
+                  : 'text-[#3B5BFF] dark:text-[#7DD3FC]'
             }`}
           >
-            {isDataset ? (
+            {isAutoLabel ? (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                Auto-Label Terkurasi
+              </>
+            ) : isDataset ? (
               <>
                 <Database className="h-3.5 w-3.5" />
                 Kamus Terverifikasi

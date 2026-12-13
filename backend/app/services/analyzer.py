@@ -4,7 +4,7 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import KnowledgeBase
+from app.models import AutoLabelRule, KnowledgeBase
 from app.schemas import AnalysisResult
 from app.services.local_ml import analyze_paralinguistics, get_local_ml_engine
 from app.taxonomy import get_category_by_code
@@ -22,6 +22,12 @@ def _normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip().lower())
 
 
+def normalize_for_exact_rule(text: str) -> str:
+    """Normalisasi teks untuk pencocokan exact rule (case-insensitive, spasi & kutip tepi rapi)."""
+    cleaned = re.sub(r"\s+", " ", text.strip().lower())
+    return cleaned.strip("\"'`“”‘’ ")
+
+
 def _normalize_keyword(keyword: str) -> str:
     cleaned = re.sub(r"\s+", " ", keyword.strip().lower())
     return cleaned.strip("\"'`.,;:!?()[]{}")
@@ -30,6 +36,73 @@ def _normalize_keyword(keyword: str) -> str:
 def _find_exact_substring(original_text: str, pattern: str) -> str:
     match = re.search(re.escape(pattern), original_text, flags=re.IGNORECASE)
     return match.group(0) if match else pattern
+
+
+def _match_single_term(original_text: str, normalized_text: str, term: str) -> str | None:
+    cleaned = term.strip().lower()
+    if not cleaned:
+        return None
+    # Jika berupa kata alfanumerik, gunakan batas kata agar tidak cocok potongan kata
+    if re.search(r"[a-z0-9]", cleaned):
+        regex = re.compile(rf"(?<!\w){re.escape(cleaned)}(?!\w)", flags=re.IGNORECASE)
+        match = regex.search(original_text)
+        return match.group(0) if match else None
+    # Jika berupa emoji atau simbol tanda baca (mis. 🙂, 🙃, !!!)
+    if cleaned in normalized_text:
+        return term.strip()
+    return None
+
+
+def match_phrase_combo_rule(original_text: str, pattern: str) -> list[str] | None:
+    """
+    Mencocokkan aturan kombinasi frasa:
+      - Pisahkan klausa wajib dengan `+` (semua klausa wajib muncul).
+      - Di dalam tiap klausa, alternatif dipisahkan dengan `|` (salah satu wajib muncul).
+    Contoh: "keren banget + baru datang|dateng|telat"
+    Mengembalikan daftar frasa yang cocok untuk di-highlight di UI, atau None jika tidak cocok.
+    """
+    normalized = _normalize_text(original_text)
+    clauses = [c.strip() for c in pattern.split("+") if c.strip()]
+    if not clauses:
+        return None
+
+    matched_tokens: list[str] = []
+    for clause in clauses:
+        alternatives = [alt.strip() for alt in clause.split("|") if alt.strip()]
+        clause_hit = None
+        for alt in alternatives:
+            hit = _match_single_term(original_text, normalized, alt)
+            if hit:
+                clause_hit = hit
+                break
+        if clause_hit is None:
+            return None
+        matched_tokens.append(clause_hit)
+
+    return list(dict.fromkeys(matched_tokens))
+
+
+def _match_auto_label_rule(
+    original_text: str,
+    exact_rules: list[AutoLabelRule],
+    combo_rules: list[AutoLabelRule],
+) -> tuple[AutoLabelRule, list[str]] | None:
+    norm_exact = normalize_for_exact_rule(original_text)
+    if not norm_exact:
+        return None
+
+    # Prioritas 1a: Exact match
+    for rule in exact_rules:
+        if normalize_for_exact_rule(rule.pattern) == norm_exact:
+            return rule, [original_text]
+
+    # Prioritas 1b: Phrase combo match (sudah diurutkan dari paling spesifik)
+    for rule in combo_rules:
+        hits = match_phrase_combo_rule(original_text, rule.pattern)
+        if hits:
+            return rule, hits
+
+    return None
 
 
 def _find_exact_verified_kb(
@@ -80,10 +153,11 @@ def _extract_matching_kb_keywords(
 
 class HybridPragmaLensAnalyzer:
     """
-    Mesin analisis lokal PragmaLens (tanpa Gemini API):
-      1. Cek kecocokan persis pada Knowledge Base yang sudah diverifikasi peneliti.
-      2. Jalankan model lokal (IndoBERTweet -> IndoBERT -> TF-IDF) untuk memahami konteks penuh.
-      3. Perkaya hasil dengan kata kunci pendukung + analisis paralinguistik (Capslock, Emoji, Partikel).
+    Mesin analisis lokal ASIK! / PragmaLens (tanpa Gemini API):
+      1. Cek aturan Auto-Label 2-Lapis aktif (Exact -> Phrase Combo) yang dikurasi peneliti.
+      2. Cek kecocokan persis pada Knowledge Base yang sudah diverifikasi peneliti.
+      3. Jalankan model lokal (IndoBERTweet -> IndoBERT -> TF-IDF) untuk memahami konteks penuh.
+      4. Perkaya hasil dengan kata kunci pendukung + analisis paralinguistik (Capslock, Emoji, Partikel).
     """
 
     def __init__(self, settings: Settings, db: Session) -> None:
@@ -91,17 +165,66 @@ class HybridPragmaLensAnalyzer:
         self._db = db
 
     def analyze_texts(self, texts: list[str]) -> list[AnalysisResult]:
+        active_rules = (
+            self._db.query(AutoLabelRule)
+            .filter(AutoLabelRule.is_active.is_(True))
+            .all()
+        )
+        exact_rules = [r for r in active_rules if r.rule_type == "exact"]
+        combo_rules = sorted(
+            (r for r in active_rules if r.rule_type == "phrase_combo"),
+            key=lambda r: (len(r.pattern.split("+")), len(r.pattern)),
+            reverse=True,
+        )
+
         kb_entries = self._db.query(KnowledgeBase).all()
         final_results: dict[int, AnalysisResult] = {}
         pending_for_ml: list[tuple[int, str]] = []
 
-        # 1. Override hanya jika ada kecocokan persis (exact match) yang sudah diverifikasi peneliti
-        kb_touched = False
+        db_touched = False
         for idx, original_text in enumerate(texts):
+            # 1. Cek Auto-Label Rules 2-Lapis (Exact -> Phrase Combo)
+            rule_match = _match_auto_label_rule(original_text, exact_rules, combo_rules)
+            if rule_match is not None:
+                matched_rule, matched_phrases = rule_match
+                matched_rule.hit_count += 1
+                db_touched = True
+                cat = get_category_by_code(matched_rule.category_code)
+                para = analyze_paralinguistics(original_text)
+                rule_label = (
+                    "kecocokan kalimat persis"
+                    if matched_rule.rule_type == "exact"
+                    else f"pola frasa terkurasi ({matched_rule.pattern})"
+                )
+                reasoning_parts = [
+                    f"Auto-Label Terkurasi: cocok dengan {rule_label} "
+                    f"untuk kategori [{cat.code}] {cat.category_name}."
+                ]
+                if matched_rule.note:
+                    reasoning_parts.append(matched_rule.note.rstrip(".") + ".")
+                if para.notes:
+                    reasoning_parts.append("Catatan paralinguistik: " + "; ".join(para.notes) + ".")
+
+                combined_kw = list(dict.fromkeys([*matched_phrases, *para.highlighted_tokens]))[:5]
+                final_results[idx] = AnalysisResult(
+                    id=str(uuid4()),
+                    original_text=original_text,
+                    main_category=cat.main_category,
+                    category_code=cat.code,
+                    category_name=cat.category_name,
+                    detection_source="auto_label",
+                    detected_keywords=combined_kw,
+                    highlighted_phrases=matched_phrases,
+                    confidence_score=98 if matched_rule.rule_type == "exact" else 95,
+                    reasoning=" ".join(reasoning_parts),
+                )
+                continue
+
+            # 2. Cek kecocokan persis (exact match) di Knowledge Base terverifikasi
             exact_entry = _find_exact_verified_kb(original_text, kb_entries)
             if exact_entry is not None:
                 exact_entry.frequency += 1
-                kb_touched = True
+                db_touched = True
                 cat = get_category_by_code(exact_entry.category_code)
                 para = analyze_paralinguistics(original_text)
                 reasoning_parts = [
@@ -126,10 +249,10 @@ class HybridPragmaLensAnalyzer:
             else:
                 pending_for_ml.append((idx, original_text))
 
-        if kb_touched:
+        if db_touched:
             self._db.commit()
 
-        # 2. Klasifikasi kontekstual menggunakan model lokal (IndoBERTweet / fallback lokal)
+        # 3. Klasifikasi kontekstual menggunakan model lokal (IndoBERTweet / fallback lokal)
         if pending_for_ml:
             try:
                 engine = get_local_ml_engine()
@@ -149,7 +272,6 @@ class HybridPragmaLensAnalyzer:
                     dict.fromkeys(_find_exact_substring(original_text, kw) for kw in combined_keywords)
                 )
 
-                # Susun penalaran yang transparan & informatif (Top-3 + Paralinguistik)
                 runners_up = [
                     f"{name} ({pct:.0f}%)" for code, name, pct in pred.top3[1:] if pct >= 3.0
                 ]
