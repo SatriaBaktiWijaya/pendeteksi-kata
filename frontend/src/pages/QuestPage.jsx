@@ -5,15 +5,16 @@ import {
   AlertCircle,
   ArrowRight,
   BarChart3,
-  CheckCircle2,
   Clock,
   Compass,
+  Flame,
   FlaskConical,
   Gamepad2,
   Globe2,
   Home,
   Lightbulb,
   Loader2,
+  Lock,
   MessageSquare,
   MessageSquarePlus,
   PenLine,
@@ -28,24 +29,32 @@ import {
 } from 'lucide-react'
 import AsikLogo from '../components/AsikLogo.tsx'
 import GeoSquadAvatar, {
+  GEO_SQUAD_BY_CODE,
   GEO_SQUAD_MAP,
   GEO_SQUAD_MEMBERS,
   MOOD_LABELS,
   getGeoReactionForCode,
   inferLiveTypingMood,
 } from '../components/GeoSquadAvatar.jsx'
+import QuestPersonaCard, { getMascotPersonaPalette } from '../components/QuestPersonaCard.jsx'
+import AppleEmoji, { AppleEmojiText } from '../components/AppleEmoji.jsx'
 import Navbar from '../components/Navbar.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
 import { API_BASE_URL, getCategoryMeta } from '../data/samples.js'
 import {
+  ALL_MASCOT_CODES,
   BATCH_PRESETS,
+  ENABLE_MASCOT_LOCK,
   RESPONDENT_PROFILE_OPTIONS,
   VARIANT_CONDITIONS,
   appendQuestTelemetryRecords,
   buildControlledQuestRounds,
   buildEducationalFeedback,
+  computeCommunicationPersona,
   enrichBackendQuestion,
+  loadUnlockedMascots,
   localHeuristicClassify,
+  unlockMascotByCode,
 } from '../data/questResearch.js'
 
 const STEPS_META = [
@@ -55,28 +64,229 @@ const STEPS_META = [
   { num: 4, label: 'Usulkan Soal' },
 ]
 
+function Step3AmbientViewportBackdrop({ persona, isDark }) {
+  const { primary, deep } = getMascotPersonaPalette(persona?.dominantCode)
+  const dotColor = `${deep}${isDark ? '45' : '38'}`
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-500 select-none"
+    >
+      {/* Full-Frame Rich Tinted Wash (Primary + Deep — Anti-Washed-Out) */}
+      <div
+        className="absolute inset-0 transition-all duration-500"
+        style={{
+          backgroundImage: isDark
+            ? `linear-gradient(155deg, ${primary}45 0%, rgba(11, 16, 38, 0.78) 52%, ${deep}3A 100%)`
+            : `linear-gradient(155deg, ${primary}3A 0%, ${deep}1C 52%, ${primary}33 100%)`,
+        }}
+      />
+
+      {/* Top-Left Broad Ambient Orb */}
+      <div
+        className="absolute -top-24 -left-24 h-[480px] w-[480px] rounded-full blur-[120px] transition-all duration-500 sm:h-[640px] sm:w-[640px]"
+        style={{
+          background: `radial-gradient(circle, ${primary} 0%, ${deep}99 42%, transparent 72%)`,
+          opacity: isDark ? 0.4 : 0.36,
+        }}
+      />
+
+      {/* Bottom-Right Broad Ambient Orb */}
+      <div
+        className="absolute -right-24 -bottom-24 h-[500px] w-[500px] rounded-full blur-[120px] transition-all duration-500 sm:h-[660px] sm:w-[660px]"
+        style={{
+          background: `radial-gradient(circle, ${deep} 0%, ${primary}99 42%, transparent 72%)`,
+          opacity: isDark ? 0.38 : 0.34,
+        }}
+      />
+
+      {/* Center Focal Glow Behind Card */}
+      <div
+        className="absolute top-1/2 left-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px] transition-all duration-500 sm:h-[740px] sm:w-[740px]"
+        style={{
+          background: `radial-gradient(circle, ${primary} 0%, transparent 70%)`,
+          opacity: isDark ? 0.42 : 0.38,
+        }}
+      />
+
+      {/* Full-Viewport Subtle Tinted Dot-Grid fading smoothly to edges */}
+      <div
+        className="absolute inset-0 transition-all duration-500"
+        style={{
+          backgroundImage: `radial-gradient(${dotColor} 1.3px, transparent 1.3px)`,
+          backgroundSize: '24px 24px',
+          maskImage: 'radial-gradient(ellipse at center, black 40%, transparent 86%)',
+          WebkitMaskImage: 'radial-gradient(ellipse at center, black 40%, transparent 86%)',
+        }}
+      />
+    </div>
+  )
+}
+
+function EditorialKineticBackdrop({ persona, isDark, prefersReducedMotion }) {
+  const { deep } = getMascotPersonaPalette(persona?.dominantCode)
+  const dominantMascot = GEO_SQUAD_BY_CODE[persona?.dominantCode]
+  const personaTitle = (
+    persona?.title ||
+    persona?.name ||
+    persona?.persona ||
+    'PERSONA KOMUNIKASI'
+  ).toUpperCase()
+  const mascotName = (dominantMascot?.name || 'GEO-SQUAD').toUpperCase()
+
+  const rows = [
+    {
+      text: `${personaTitle} • ASIK! • BEDA BUDAYA TETAP ASIK • `,
+      direction: 'left',
+      duration: '42s',
+      outlined: false,
+    },
+    {
+      text: `RUANG SANTUN • TELKOM UNIVERSITY • ${mascotName} • `,
+      direction: 'right',
+      duration: '48s',
+      outlined: true,
+    },
+    {
+      text: `ARENA SIMULASI INTERAKSI & KOMUNIKASI • ${personaTitle} • `,
+      direction: 'left',
+      duration: '38s',
+      outlined: false,
+    },
+  ]
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-1/2 z-0 w-screen -translate-x-1/2 overflow-hidden select-none"
+    >
+      <style>{`
+        @keyframes asikMarqueeLeft {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        @keyframes asikMarqueeRight {
+          0% { transform: translateX(-50%); }
+          100% { transform: translateX(0); }
+        }
+        .asik-marquee-track-left {
+          display: flex;
+          width: max-content;
+          animation: asikMarqueeLeft var(--marquee-dur, 42s) linear infinite;
+        }
+        .asik-marquee-track-right {
+          display: flex;
+          width: max-content;
+          animation: asikMarqueeRight var(--marquee-dur, 48s) linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .asik-marquee-track-left,
+          .asik-marquee-track-right {
+            animation: none;
+          }
+        }
+      `}</style>
+
+      {/* Full-Bleed Editorial Kinetic Marquee (fades smoothly at viewport edges & behind center card) */}
+      <div
+        className="absolute inset-0 flex flex-col justify-center gap-6 sm:gap-9"
+        style={{
+          maskImage:
+            'linear-gradient(to right, transparent 0%, black 10%, black 28%, rgba(0, 0, 0, 0.3) 50%, black 72%, black 90%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to right, transparent 0%, black 10%, black 28%, rgba(0, 0, 0, 0.3) 50%, black 72%, black 90%, transparent 100%)',
+        }}
+      >
+        {rows.map((row, idx) => (
+          <div key={idx} className="overflow-hidden whitespace-nowrap">
+            <div
+              className={
+                prefersReducedMotion
+                  ? 'flex w-max'
+                  : row.direction === 'right'
+                    ? 'asik-marquee-track-right'
+                    : 'asik-marquee-track-left'
+              }
+              style={{ '--marquee-dur': row.duration }}
+            >
+              {[0, 1].map((dup) => (
+                <span
+                  key={dup}
+                  className="text-5xl font-black tracking-tight uppercase transition-colors duration-500 sm:text-7xl"
+                  style={
+                    row.outlined
+                      ? {
+                          color: 'transparent',
+                          WebkitTextStroke: isDark
+                            ? `1.5px ${deep}58`
+                            : `1.5px ${deep}45`,
+                        }
+                      : {
+                          color: deep,
+                          opacity: isDark ? 0.13 : 0.11,
+                        }
+                  }
+                >
+                  {row.text}
+                  {row.text}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function QuestPage() {
   const prefersReducedMotion = useReducedMotion()
   const { theme } = useTheme()
   const isDark = theme === 'dark'
 
+  const [unlockedCodes, setUnlockedCodes] = useState(() => loadUnlockedMascots())
+  const effectiveUnlockedCodes = ENABLE_MASCOT_LOCK ? unlockedCodes : ALL_MASCOT_CODES
+  const [newlyUnlockedThisSession, setNewlyUnlockedThisSession] = useState([])
+  const [unlockToast, setUnlockToast] = useState(null)
+  const [lockedHint, setLockedHint] = useState(null)
+
+  const [currentStreak, setCurrentStreak] = useState(0)
+  const [maxStreak, setMaxStreak] = useState(0)
+
   const [selectedAvatarId, setSelectedAvatarId] = useState(() => {
     try {
       const saved = window.localStorage.getItem('asik-quest-avatar')
-      return saved && GEO_SQUAD_MAP[saved] ? saved : 'sapa'
+      const unlocked = ENABLE_MASCOT_LOCK ? loadUnlockedMascots() : ALL_MASCOT_CODES
+      if (saved && GEO_SQUAD_MAP[saved] && unlocked.includes(GEO_SQUAD_MAP[saved].code)) {
+        return saved
+      }
+      return 'sapa'
     } catch {
       return 'sapa'
     }
   })
 
-  const handleSelectAvatar = (id) => {
-    setSelectedAvatarId(id)
+  const handleSelectAvatar = (member) => {
+    if (ENABLE_MASCOT_LOCK && !effectiveUnlockedCodes.includes(member.code)) {
+      setLockedHint(`Jawab benar soal kategori "${member.categoryName}" untuk membuka ${member.name}!`)
+      return
+    }
+    setLockedHint(null)
+    setSelectedAvatarId(member.id)
     try {
-      window.localStorage.setItem('asik-quest-avatar', id)
+      window.localStorage.setItem('asik-quest-avatar', member.id)
     } catch {
       // ignore storage errors
     }
   }
+
+  // Auto-dismiss unlock celebration toast
+  useEffect(() => {
+    if (!unlockToast) return undefined
+    const timer = window.setTimeout(() => setUnlockToast(null), 4200)
+    return () => window.clearTimeout(timer)
+  }, [unlockToast])
 
   const activeAvatar = GEO_SQUAD_MAP[selectedAvatarId] || GEO_SQUAD_MAP.sapa
 
@@ -149,13 +359,16 @@ export default function QuestPage() {
     }
 
     if (arena === 'controlled') {
-      const rounds = buildControlledQuestRounds()
+      const rounds = buildControlledQuestRounds(unlockedCodes, 5)
       setSessionId(`asik-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`)
       setQuestions(rounds)
       setCurrentRound(0)
       setAnswers([])
       setSessionTelemetry([])
       setSubmitResult(null)
+      setCurrentStreak(0)
+      setMaxStreak(0)
+      setNewlyUnlockedThisSession([])
       setStep(2)
       setLoading(false)
       return
@@ -182,6 +395,9 @@ export default function QuestPage() {
       setAnswers([])
       setSessionTelemetry([])
       setSubmitResult(null)
+      setCurrentStreak(0)
+      setMaxStreak(0)
+      setNewlyUnlockedThisSession([])
       setStep(2)
     } catch (err) {
       if (err instanceof TypeError) {
@@ -275,6 +491,46 @@ export default function QuestPage() {
       }
     }
 
+    const targetCode = Number(activeQuestion.target_category_code || activeQuestion.baseline_category_code || detectedCode)
+    const expectedPerception =
+      activeQuestion.expected_perception || (targetCode === 1 || targetCode === 2 ? 'Sopan' : 'Tidak Sopan')
+    const isCorrect =
+      inputMode === 'free_text'
+        ? detectedCode === 1 || detectedCode === 2
+        : perceptionLabel === expectedPerception
+
+    const nextStreak = isCorrect ? currentStreak + 1 : 0
+    const nextMaxStreak = Math.max(maxStreak, nextStreak)
+    setCurrentStreak(nextStreak)
+    setMaxStreak(nextMaxStreak)
+
+    let unlockedMember = null
+    if (isCorrect) {
+      const unlockRes = unlockMascotByCode(targetCode)
+      if (unlockRes.isNewlyUnlocked) {
+        setUnlockedCodes(unlockRes.unlockedCodes)
+        setNewlyUnlockedThisSession((prev) =>
+          prev.includes(targetCode) ? prev : [...prev, targetCode],
+        )
+        unlockedMember = GEO_SQUAD_BY_CODE[targetCode] || null
+        if (unlockedMember) {
+          setUnlockToast({
+            name: unlockedMember.name,
+            categoryName: unlockedMember.categoryName,
+            id: unlockedMember.id,
+            mood: unlockedMember.defaultMood,
+          })
+        }
+      }
+    }
+
+    const companionDialogue =
+      nextStreak >= 2
+        ? activeAvatar.dialogues?.streak
+        : isCorrect
+          ? activeAvatar.dialogues?.correct
+          : activeAvatar.dialogues?.wrong
+
     const telemetryRecord = {
       id: `tel-${Date.now()}-${currentRound}`,
       timestamp: new Date().toISOString(),
@@ -284,6 +540,9 @@ export default function QuestPage() {
       arena: selectedArena,
       respondent_profile: { ...respondentProfile },
       scenario_id: activeQuestion.scenario_id,
+      target_category_code: targetCode,
+      is_correct: isCorrect,
+      streak_after_round: nextStreak,
       interlocutor: activeQuestion.interlocutor,
       channel: activeQuestion.channel,
       goal: activeQuestion.goal,
@@ -319,8 +578,12 @@ export default function QuestPage() {
 
     setRoundFeedback({
       record: telemetryRecord,
+      isCorrect,
+      streakAfterRound: nextStreak,
+      unlockedMember,
+      companionDialogue,
       insight: insightText,
-      categoryMeta: getCategoryMeta(detectedCode),
+      categoryMeta: getCategoryMeta(targetCode),
     })
     setEvaluatingRound(false)
   }
@@ -451,8 +714,25 @@ export default function QuestPage() {
     setCurrentRound(0)
     setSubmitResult(null)
     setRoundFeedback(null)
+    setCurrentStreak(0)
+    setMaxStreak(0)
+    setNewlyUnlockedThisSession([])
     setError(null)
   }
+
+  const handlePlayAgainRandomized = () => {
+    const arenaToRun = selectedArena || 'controlled'
+    handleStartArena(arenaToRun)
+  }
+
+  const correctCount = sessionTelemetry.filter((t) => t.is_correct).length
+  const wrongCount = Math.max(0, sessionTelemetry.length - correctCount)
+  const sessionPersona = computeCommunicationPersona({
+    correctCount,
+    totalCount: sessionTelemetry.length || totalRounds,
+    maxStreak,
+    sessionTelemetry,
+  })
 
   const avgSessionRtMs = sessionTelemetry.length
     ? Math.round(
@@ -478,10 +758,52 @@ export default function QuestPage() {
   const previewAvatar = GEO_SQUAD_MAP[hoveredAvatarId] || activeAvatar
 
   return (
-    <div className="bg-micro-grid flex min-h-screen flex-col text-[#1A2347] dark:text-[#F7FCFF]">
+    <div className="bg-micro-grid relative flex min-h-screen flex-col overflow-x-clip text-[#1A2347] dark:text-[#F7FCFF]">
+      {/* Full-Viewport Ambient Color Wash & Glow during STEP 03 (edge-to-edge, no boxed cutoff) */}
+      {step === 3 && submitResult && (
+        <Step3AmbientViewportBackdrop persona={sessionPersona} isDark={isDark} />
+      )}
+
       <Navbar />
 
-      <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-12">
+      {/* Celebratory Mascot Unlock Toast */}
+      <AnimatePresence>
+        {unlockToast && (
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.96 }}
+            role="status"
+            aria-live="polite"
+            className="fixed top-20 right-4 left-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-[#1CE3C8] bg-[#141B38] px-4 py-3 text-[#F7FCFF] shadow-xl sm:right-6 sm:left-auto"
+          >
+            <GeoSquadAvatar
+              character={unlockToast.id}
+              mood={unlockToast.mood}
+              size="sm"
+              isDark
+              interactive={false}
+              clickable={false}
+            />
+            <div className="flex-1 text-left">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1CE3C8]">
+                <AppleEmoji emoji="🎉" />
+                <span>Maskot Baru Terbuka: {unlockToast.name}!</span>
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#B8C5E6]">
+                Kategori {unlockToast.categoryName} berhasil kamu kuasai.
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <main
+        id="main-content"
+        className={`relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 ${
+          step === 3 ? 'py-5 sm:py-6' : 'py-10 sm:py-12'
+        }`}
+      >
         {/* Top Quest Header */}
         <div className="text-center">
           <h1 className="type-heading text-[#1A2347] dark:text-[#F7FCFF]">
@@ -533,74 +855,211 @@ export default function QuestPage() {
         {/* STEP 1: SETUP SESI RISET & PILIH ARENA */}
         {step === 1 && (
           <section className="mt-8 space-y-7">
-            {/* Geo-Squad Avatar Selector (Playful Companion Picker) */}
-            <div className="glass-panel rounded-2xl p-6 text-center sm:p-7">
-              <h2 className="text-2xl font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                Pilih Karakter Pendampingmu
-              </h2>
-              <p className="mt-1 text-xs font-medium text-[#4B587C] sm:text-base dark:text-[#B8C5E6]">
-                11 maskot untuk 11 kategori kesantunan. Karakter pilihanmu ikut bereaksi di tiap ronde.
-              </p>
+            {/* Geo-Squad Avatar Selector (Playful Companion Picker + Lock/Unlock Collection) */}
+            <div className="glass-panel relative overflow-visible rounded-2xl p-6 text-center sm:p-7">
+              <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:text-left">
+                <div>
+                  <h2 className="text-2xl font-bold text-[#1A2347] dark:text-[#F7FCFF]">
+                    Pilih Karakter Pendampingmu
+                  </h2>
+                  <p className="mt-1 text-xs font-medium text-[#4B587C] sm:text-sm dark:text-[#B8C5E6]">
+                    Arahkan kursor ke karakter yang terbuka untuk melihat aksi khasnya. Jawab benar tiap kategori untuk membuka 11 maskot!
+                  </p>
+                </div>
+
+                {/* Collection Progress Pill */}
+                <div className="w-full max-w-[230px] rounded-xl border border-[#D6E5F2] bg-[#EEF6FB] px-3.5 py-2.5 text-left dark:border-white/12 dark:bg-[#141B38]">
+                  <div className="allo-tnum flex items-center justify-between text-xs font-bold text-[#1A2347] dark:text-[#F7FCFF]">
+                    <span>Koleksi Maskot</span>
+                    <span className="text-[#3B5BFF] dark:text-[#1CE3C8]">
+                      {effectiveUnlockedCodes.length} / 11 Terbuka
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white dark:bg-[#1C254A]">
+                    <div
+                      className="h-full rounded-full bg-[#3B5BFF] transition-all duration-500 dark:bg-[#1CE3C8]"
+                      style={{ width: `${Math.round((effectiveUnlockedCodes.length / 11) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
 
               <div
                 role="radiogroup"
                 aria-label="Pilih karakter Geo-Squad"
-                className="mx-auto mt-6 grid max-w-3xl grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6"
+                className="mx-auto mt-6 flex w-full flex-wrap justify-center gap-x-3 gap-y-6 overflow-visible pt-6 pb-2"
               >
-                {GEO_SQUAD_MEMBERS.map((member) => {
-                  const isSelected = selectedAvatarId === member.id
+                {GEO_SQUAD_MEMBERS.map((member, idx) => {
+                  const isUnlocked = effectiveUnlockedCodes.includes(member.code)
+                  const isSelected = isUnlocked && selectedAvatarId === member.id
+                  const isHovered = hoveredAvatarId === member.id
+                  const { primary, deep } = getMascotPersonaPalette(member.code)
+                  const nameHighlightColor = isDark ? member.bodyColor : deep
+
+                  const tileStyle = !isUnlocked
+                    ? undefined
+                    : isSelected
+                      ? {
+                          backgroundColor: isDark ? `${primary}29` : `${primary}21`,
+                          borderColor: isDark ? `${primary}A6` : `${primary}99`,
+                          boxShadow: isDark
+                            ? `inset 0 0 0 0.5px ${primary}80, 0 10px 24px -10px ${primary}55`
+                            : `inset 0 0 0 0.5px ${primary}75, 0 10px 22px -10px ${primary}4A`,
+                        }
+                      : isHovered
+                        ? {
+                            backgroundColor: isDark ? `${primary}24` : `${primary}18`,
+                            borderColor: isDark ? `${primary}66` : `${primary}52`,
+                            boxShadow: isDark
+                              ? `0 10px 24px -10px ${primary}4D`
+                              : `0 10px 22px -10px ${primary}40`,
+                          }
+                        : undefined
+
                   return (
-                    <motion.button
+                    <button
                       key={member.id}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                      aria-disabled={!isUnlocked}
                       onMouseEnter={() => setHoveredAvatarId(member.id)}
                       onMouseLeave={() => setHoveredAvatarId(null)}
                       onFocus={() => setHoveredAvatarId(member.id)}
                       onBlur={() => setHoveredAvatarId(null)}
-                      onClick={() => handleSelectAvatar(member.id)}
-                      className={`flex flex-col items-center rounded-2xl border px-2 py-3 transition ${
-                        isSelected
-                          ? 'border-[#3B5BFF] bg-[#3B5BFF]/8 shadow-sm dark:border-[#1CE3C8] dark:bg-[#1CE3C8]/12'
-                          : 'border-transparent bg-transparent hover:border-[#D6E5F2] hover:bg-[#EEF6FB]/70 dark:hover:border-white/15 dark:hover:bg-[#141B38]/60'
+                      onClick={() => handleSelectAvatar(member)}
+                      style={tileStyle}
+                      className={`asik-mascot-tile relative flex w-[calc((100%-24px)/3)] flex-col items-center overflow-visible rounded-2xl border px-2 pt-6 pb-3 transition-all duration-200 sm:w-[calc((100%-36px)/4)] md:w-[calc((100%-60px)/6)] ${
+                        !isUnlocked
+                          ? 'asik-locked-card z-0 cursor-not-allowed border-[#D6E5F2]/80 bg-[#EEF6FB]/60 opacity-80 hover:z-10 dark:border-white/8 dark:bg-[#141B38]/65'
+                          : isSelected
+                            ? 'z-10 hover:z-40 focus-visible:z-40'
+                            : 'z-0 border-transparent bg-transparent hover:z-40 focus-visible:z-40'
                       }`}
                     >
-                      <GeoSquadAvatar
-                        character={member.id}
-                        mood={member.defaultMood}
-                        size="md"
-                        isDark={isDark}
-                        selected={isSelected}
-                        interactive
-                        clickable={false}
-                      />
+                      <div
+                        className={`relative overflow-visible ${!isUnlocked ? 'grayscale brightness-50 contrast-125 opacity-60' : ''}`}
+                      >
+                        <div
+                          className={isUnlocked && !isHovered ? 'asik-mascot-float overflow-visible' : 'overflow-visible'}
+                          style={isUnlocked && !isHovered ? { animationDelay: `${(idx % 5) * 0.35}s` } : undefined}
+                        >
+                          <GeoSquadAvatar
+                            character={member.id}
+                            mood={member.defaultMood}
+                            size="md"
+                            isDark={isDark}
+                            selected={false}
+                            interactive={isUnlocked}
+                            clickable={false}
+                            popOutMode={isUnlocked}
+                            popOutActive={isUnlocked && isHovered}
+                          />
+                        </div>
+                        {!isUnlocked && (
+                          <span
+                            aria-hidden="true"
+                            className="asik-lock-badge absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full border border-white/30 bg-[#1A2347] text-[#F7FCFF] shadow-sm"
+                          >
+                            <Lock className="h-3 w-3" />
+                          </span>
+                        )}
+                      </div>
+
                       <span
-                        className={`mt-2 text-base font-bold ${
-                          isSelected
-                            ? 'text-[#3B5BFF] dark:text-[#1CE3C8]'
-                            : 'text-[#1A2347] dark:text-[#F7FCFF]'
+                        style={
+                          isUnlocked && (isSelected || isHovered)
+                            ? { color: nameHighlightColor }
+                            : undefined
+                        }
+                        className={`mt-4 text-sm font-bold transition-colors duration-200 ${
+                          !isUnlocked
+                            ? 'text-[#4B587C] dark:text-[#B8C5E6]/70'
+                            : isSelected || isHovered
+                              ? ''
+                              : 'text-[#1A2347] dark:text-[#F7FCFF]'
                         }`}
                       >
                         {member.name}
                       </span>
-                      <span className="mt-0.5 text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                        {member.tagline}
+                      <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#4B587C] dark:text-[#B8C5E6]">
+                        {isUnlocked ? (
+                          member.categoryName
+                        ) : (
+                          <>
+                            <AppleEmoji emoji="🔒" />
+                            <span>Terkunci</span>
+                          </>
+                        )}
                       </span>
-                    </motion.button>
+                    </button>
                   )
                 })}
               </div>
 
-              {/* Live Personality Greeting Line */}
-              <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#D6E5F2] bg-[#EEF6FB] px-4 py-1.5 text-xs font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#141B38] dark:text-[#F7FCFF]">
-                <span className="font-bold text-[#3B5BFF] dark:text-[#1CE3C8]">
-                  {previewAvatar.name}:
-                </span>
-                <span>&ldquo;{previewAvatar.greetings[0]}&rdquo;</span>
-              </div>
+              {/* Live Personality Greeting Line or Locked Unlock Hint */}
+              {(() => {
+                const isPreviewUnlocked = effectiveUnlockedCodes.includes(previewAvatar.code)
+                const previewPalette = getMascotPersonaPalette(previewAvatar.code)
+                const previewNameColor = isDark ? previewAvatar.bodyColor : previewPalette.deep
+                return (
+                  <div
+                    style={
+                      isPreviewUnlocked
+                        ? {
+                            backgroundColor: isDark
+                              ? `${previewPalette.primary}29`
+                              : `${previewPalette.primary}17`,
+                            borderColor: isDark
+                              ? `${previewPalette.primary}59`
+                              : `${previewPalette.primary}47`,
+                          }
+                        : undefined
+                    }
+                    className={`mx-auto mt-5 inline-flex max-w-2xl flex-wrap items-center justify-center gap-2 rounded-2xl border px-4 py-2 text-xs font-semibold text-[#1A2347] transition-colors duration-200 dark:text-[#F7FCFF] ${
+                      isPreviewUnlocked
+                        ? ''
+                        : 'border-[#D6E5F2] bg-[#EEF6FB] dark:border-white/12 dark:bg-[#141B38]'
+                    }`}
+                  >
+                    {!isPreviewUnlocked ? (
+                      <>
+                        <Lock className="h-3.5 w-3.5 text-[#D97706] dark:text-[#FBBF24]" />
+                        <span>
+                          <strong>{previewAvatar.name}</strong> terkunci — Jawab benar soal kategori{' '}
+                          <strong style={{ color: previewNameColor }}>
+                            {previewAvatar.categoryName}
+                          </strong>{' '}
+                          untuk membuka!
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          style={{ color: previewNameColor }}
+                          className="font-bold transition-colors duration-200"
+                        >
+                          {previewAvatar.name}:
+                        </span>
+                        <span>
+                          &ldquo;
+                          <AppleEmojiText
+                            text={previewAvatar.dialogues?.lobby || previewAvatar.greetings[0]}
+                          />
+                          &rdquo;
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )
+              })()}
+
+              {lockedHint && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97706] dark:text-[#FBBF24]">
+                  <AppleEmoji emoji="🔒" />
+                  <span>{lockedHint}</span>
+                </p>
+              )}
             </div>
 
             {/* Session Mode & Respondent Profile Panel */}
@@ -779,13 +1238,13 @@ export default function QuestPage() {
                     Simulasi Lintas Budaya
                   </h2>
                   <p className="mt-2 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
-                    5 skenario nyata bersama Dosen, Teman, Atasan, &amp; Kenalan Lintas Budaya
-                    dengan variasi terkontrol (🙏, 😅, 🙂, tanpa emoji, !!!, CAPSLOCK) + opsi
-                    balasan bebas.
+                    <AppleEmojiText text="5 skenario nyata bersama Dosen, Teman, Atasan, & Kenalan Lintas Budaya dengan variasi terkontrol (🙏, 😅, 🙂, tanpa emoji, !!!, CAPSLOCK) + opsi balasan bebas." />
                   </p>
 
                   <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-[#EEF6FB]/80 px-3.5 py-2.5 text-xs italic text-[#1A2347] dark:border-white/10 dark:bg-[#141B38] dark:text-[#B8C5E6]">
-                    &ldquo;Baik, nanti saya kabari lagi ya jadwalnya 🙂&rdquo; — Dosen Pembimbing
+                    &ldquo;
+                    <AppleEmojiText text="Baik, nanti saya kabari lagi ya jadwalnya 🙂" />
+                    &rdquo; — Dosen Pembimbing
                   </div>
                 </div>
 
@@ -816,12 +1275,13 @@ export default function QuestPage() {
                     Quest Paralinguistik: Emoji
                   </h2>
                   <p className="mt-2 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
-                    Apakah emoji 🙃, 👍, 🙏, atau 😅 melembutkan kalimat atau justru memicu tafsir
-                    sarkastik? Terhubung ke Quick Count live.
+                    <AppleEmojiText text="Apakah emoji 🙃, 👍, 🙏, atau 😅 melembutkan kalimat atau justru memicu tafsir sarkastik? Terhubung ke Quick Count live." />
                   </p>
 
                   <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-[#EEF6FB]/80 px-3.5 py-2.5 text-xs italic text-[#1A2347] dark:border-white/10 dark:bg-[#141B38] dark:text-[#B8C5E6]">
-                    &ldquo;Oh gitu ya, bagus deh kalau menurut kamu udah maksimal 🙃&rdquo;
+                    &ldquo;
+                    <AppleEmojiText text="Oh gitu ya, bagus deh kalau menurut kamu udah maksimal 🙃" />
+                    &rdquo;
                   </div>
                 </div>
 
@@ -888,11 +1348,17 @@ export default function QuestPage() {
           </section>
         )}
 
-        {/* STEP 2: PERMAINAN 5 RONDE DENGAN KONTEKS, VARIAN, & FEEDBACK EDUKATIF */}
+        {/* STEP 2: PERMAINAN 5 RONDE DENGAN KONTEKS, VARIAN, STREAK, & FEEDBACK EDUKATIF */}
         {step === 2 && activeQuestion && (
           <section className="mx-auto mt-8 max-w-3xl">
-            <div className="glass-panel rounded-2xl p-5 sm:p-8">
-              {/* Top Progress & Batch Header */}
+            <div
+              className={`glass-panel rounded-2xl p-5 transition sm:p-8 ${
+                currentStreak >= 3
+                  ? 'border-[#D97706] ring-2 ring-[#FBBF24]/30 dark:border-[#FBBF24]'
+                  : ''
+              }`}
+            >
+              {/* Top Progress, Streak & Batch Header */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-[#3B5BFF]/30 bg-[#3B5BFF]/10 px-3 py-1 text-xs font-bold text-[#3B5BFF] dark:border-[#1CE3C8]/35 dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]">
@@ -901,6 +1367,34 @@ export default function QuestPage() {
                   <span className="allo-tnum rounded-full border border-[#D6E5F2] bg-[#EEF6FB] px-2.5 py-1 text-xs font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#141B38] dark:text-[#B8C5E6]">
                     {sessionMode === 'riset' ? `Batch: ${effectiveBatchCode}` : 'Mode Bebas'}
                   </span>
+                  {currentStreak >= 2 && (
+                    <span
+                      className={`allo-tnum inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-extrabold ${
+                        currentStreak >= 3
+                          ? 'asik-streak-pulse border-[#D97706] bg-[#FEF3C7] text-[#B45309] dark:border-[#FBBF24] dark:bg-[#FBBF24]/20 dark:text-[#FBBF24]'
+                          : 'border-[#D97706]/50 bg-[#FEF3C7]/80 text-[#B45309] dark:border-[#FBBF24]/45 dark:bg-[#FBBF24]/14 dark:text-[#FDE68A]'
+                      }`}
+                    >
+                      <Flame className="h-3.5 w-3.5" />
+                      {currentStreak >= 4 ? (
+                        <span className="inline-flex items-center gap-1">
+                          <AppleEmoji emoji="⚡" />
+                          <span>{currentStreak}x Peka Banget!</span>
+                        </span>
+                      ) : currentStreak === 3 ? (
+                        <span className="inline-flex items-center gap-0.5">
+                          <AppleEmoji emoji="🔥" />
+                          <AppleEmoji emoji="🔥" />
+                          <span className="ml-0.5">3x On Fire!</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <AppleEmoji emoji="🔥" />
+                          <span>2x Streak!</span>
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -970,8 +1464,12 @@ export default function QuestPage() {
                       </span>
                       <span className="rounded-md border border-[#D6E5F2] bg-[#EEF6FB] px-2 py-0.5 text-xs font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#141B38] dark:text-[#B8C5E6]">
                         Kondisi:{' '}
-                        {VARIANT_CONDITIONS[activeQuestion.variant_condition]?.short ||
-                          activeQuestion.variant_condition}
+                        <AppleEmojiText
+                          text={
+                            VARIANT_CONDITIONS[activeQuestion.variant_condition]?.short ||
+                            activeQuestion.variant_condition
+                          }
+                        />
                       </span>
                     </div>
                     <div className="mt-3 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -987,7 +1485,9 @@ export default function QuestPage() {
                         </span>
                       </div>
                       <p className="flex-1 text-base leading-relaxed font-semibold text-[#1A2347] sm:text-2xl dark:text-[#F7FCFF]">
-                        &ldquo;{activeQuestion.question_text}&rdquo;
+                        &ldquo;
+                        <AppleEmojiText text={activeQuestion.question_text} />
+                        &rdquo;
                       </p>
                     </div>
                   </div>
@@ -1102,7 +1602,9 @@ export default function QuestPage() {
                                     </span>
                                   </div>
                                   <p className="mt-1 text-xs leading-relaxed text-[#1A2347] dark:text-[#F7FCFF]">
-                                    &ldquo;{opt.text}&rdquo;
+                                    &ldquo;
+                                    <AppleEmojiText text={opt.text} />
+                                    &rdquo;
                                   </p>
                                 </button>
                               )
@@ -1200,15 +1702,33 @@ export default function QuestPage() {
                   </div>
 
                   <div className="mt-3 flex items-start gap-3.5">
-                    <GeoSquadAvatar
-                      character={activeAvatar.id}
-                      mood={getGeoReactionForCode(roundFeedback.categoryMeta.code).mood}
-                      size="md"
-                      isDark={isDark}
-                    />
-                    <p className="flex-1 text-base leading-relaxed text-[#1A2347] dark:text-[#F7FCFF]">
-                      {roundFeedback.insight}
-                    </p>
+                    <div className="asik-mascot-float shrink-0">
+                      <GeoSquadAvatar
+                        character={activeAvatar.id}
+                        mood={
+                          roundFeedback.isCorrect
+                            ? 'happy'
+                            : getGeoReactionForCode(roundFeedback.categoryMeta.code).mood
+                        }
+                        size="md"
+                        isDark={isDark}
+                      />
+                    </div>
+                    <div className="flex-1 space-y-2">
+                      {roundFeedback.companionDialogue && (
+                        <div className="rounded-xl border border-[#D6E5F2] bg-white px-3.5 py-2 text-xs font-bold text-[#1A2347] dark:border-white/12 dark:bg-[#1C254A] dark:text-[#F7FCFF]">
+                          <span className="text-[#3B5BFF] dark:text-[#1CE3C8]">
+                            {activeAvatar.name}:
+                          </span>{' '}
+                          &ldquo;
+                          <AppleEmojiText text={roundFeedback.companionDialogue} />
+                          &rdquo;
+                        </div>
+                      )}
+                      <p className="text-base leading-relaxed text-[#1A2347] dark:text-[#F7FCFF]">
+                        <AppleEmojiText text={roundFeedback.insight} />
+                      </p>
+                    </div>
                   </div>
 
                   {roundFeedback.record.rationale_note && (
@@ -1216,7 +1736,9 @@ export default function QuestPage() {
                       <strong className="font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
                         Catatanmu:
                       </strong>{' '}
-                      &ldquo;{roundFeedback.record.rationale_note}&rdquo;
+                      &ldquo;
+                      <AppleEmojiText text={roundFeedback.record.rationale_note} />
+                      &rdquo;
                     </div>
                   )}
 
@@ -1254,34 +1776,46 @@ export default function QuestPage() {
           </section>
         )}
 
-        {/* STEP 3: HASIL & RINGKASAN RISET */}
+        {/* STEP 3: KARTU PERSONA KOMUNIKASI & RINGKASAN RISET */}
         {step === 3 && submitResult && (
-          <section className="mt-8 space-y-6">
-            <div className="glass-panel rounded-2xl p-6 text-center sm:p-8">
-              <div className="mb-3 flex justify-center">
-                <GeoSquadAvatar
-                  character={activeAvatar.id}
-                  mood={submitResult.alignment_rate_percent >= 60 ? 'happy' : 'calm'}
-                  size="xl"
+          <section className="mt-4 space-y-5">
+            {/* Full-Bleed Editorial Kinetic Marquee Stage (compact vertical spacing to fit 1 desktop viewport) */}
+            <div className="relative py-3">
+              <EditorialKineticBackdrop
+                persona={sessionPersona}
+                isDark={isDark}
+                prefersReducedMotion={prefersReducedMotion}
+              />
+
+              {/* Spotify Wrapped-style Trading Card + PNG Export (z-10, cleanly isolated from backdrop) */}
+              <div className="relative z-10">
+                <QuestPersonaCard
+                  persona={sessionPersona}
+                  totalCount={sessionTelemetry.length || totalRounds}
+                  correctCount={correctCount}
+                  wrongCount={wrongCount}
+                  maxStreak={maxStreak}
+                  newlyUnlockedCodes={newlyUnlockedThisSession}
+                  totalUnlockedCount={effectiveUnlockedCodes.length}
+                  batchCode={effectiveBatchCode}
                   isDark={isDark}
+                  onPlayAgainRandomized={handlePlayAgainRandomized}
                 />
               </div>
+            </div>
+
+            {/* Research Telemetry Summary Banner */}
+            <div className="glass-panel rounded-2xl p-6 text-center sm:p-7">
               <div className="text-xs font-bold text-[#0B7A6C] dark:text-[#1CE3C8]">
-                {submitResult.isControlledSummary
-                  ? 'Skor Kesantunan Sesi'
-                  : 'Keselarasan Persepsi Publik'}{' '}
-                • {effectiveBatchCode}
+                Telemetri &amp; Rekap Riset • {effectiveBatchCode}
               </div>
 
-              <div className="type-display allo-tnum mt-3 text-[#3B5BFF] dark:text-[#1CE3C8]">
-                {submitResult.alignment_rate_percent}%
-              </div>
-              <p className="prose-measure mx-auto mt-3 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
+              <p className="prose-measure mx-auto mt-2 text-sm leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
                 {submitResult.summary_text}
               </p>
 
               {/* Session Telemetry Mini KPIs */}
-              <div className="mx-auto mt-6 grid max-w-xl grid-cols-3 gap-3">
+              <div className="mx-auto mt-5 grid max-w-xl grid-cols-3 gap-3">
                 <div className="rounded-xl border border-[#D6E5F2] bg-[#EEF6FB]/80 p-3 dark:border-white/10 dark:bg-[#141B38]">
                   <div className="text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]">
                     Waktu Respons
@@ -1311,7 +1845,7 @@ export default function QuestPage() {
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   to="/dashboard"
-                  className="btn-gradient-cyber inline-flex items-center gap-2 rounded-xl px-5 py-3 text-base font-bold"
+                  className="btn-gradient-cyber inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold"
                 >
                   <BarChart3 className="h-4 w-4" />
                   Rekap &amp; Ekspor SPSS di Dashboard
@@ -1323,7 +1857,7 @@ export default function QuestPage() {
                     setError(null)
                     setStep(4)
                   }}
-                  className="glass-panel glass-panel-hover inline-flex items-center gap-2 rounded-xl px-5 py-3 text-base font-semibold text-[#1A2347] dark:text-[#F7FCFF]"
+                  className="glass-panel glass-panel-hover inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-[#1A2347] dark:text-[#F7FCFF]"
                 >
                   <MessageSquarePlus className="h-4 w-4 text-[#3B5BFF] dark:text-[#1CE3C8]" />
                   Usulkan Soal Baru
@@ -1332,10 +1866,10 @@ export default function QuestPage() {
                 <button
                   type="button"
                   onClick={handlePlayAgain}
-                  className="glass-panel glass-panel-hover inline-flex items-center gap-2 rounded-xl px-5 py-3 text-base font-semibold text-[#1A2347] dark:text-[#F7FCFF]"
+                  className="glass-panel glass-panel-hover inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-[#1A2347] dark:text-[#F7FCFF]"
                 >
                   <RotateCcw className="h-4 w-4 text-[#6F6EFF] dark:text-[#F3A8F2]" />
-                  Main Arena Lain
+                  Kembali ke Lobby
                 </button>
               </div>
             </div>
@@ -1349,9 +1883,19 @@ export default function QuestPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="allo-tnum text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]">
                         Ronde {idx + 1}
-                        {tel?.variant_condition
-                          ? ` • ${VARIANT_CONDITIONS[tel.variant_condition]?.short || tel.variant_condition}`
-                          : ''}
+                        {tel?.variant_condition ? (
+                          <>
+                            {' • '}
+                            <AppleEmojiText
+                              text={
+                                VARIANT_CONDITIONS[tel.variant_condition]?.short ||
+                                tel.variant_condition
+                              }
+                            />
+                          </>
+                        ) : (
+                          ''
+                        )}
                         {tel?.response_time_ms
                           ? ` • ${(tel.response_time_ms / 1000).toFixed(1)} dtk`
                           : ''}
@@ -1383,13 +1927,17 @@ export default function QuestPage() {
                         isDark={isDark}
                       />
                       <p className="flex-1 text-base font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
-                        &ldquo;{comp.question_text}&rdquo;
+                        &ldquo;
+                        <AppleEmojiText text={comp.question_text} />
+                        &rdquo;
                       </p>
                     </div>
 
                     {tel?.rationale_note && (
                       <p className="mt-2 text-xs italic text-[#4B587C] dark:text-[#B8C5E6]">
-                        Catatan alasan: &ldquo;{tel.rationale_note}&rdquo;
+                        Catatan alasan: &ldquo;
+                        <AppleEmojiText text={tel.rationale_note} />
+                        &rdquo;
                       </p>
                     )}
 

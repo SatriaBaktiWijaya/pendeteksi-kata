@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { API_BASE_URL } from '../../data/samples.js'
+import { AppleEmojiText } from '../AppleEmoji.jsx'
 
 export default function QuestModerationTab({
   pendingQuestions,
@@ -163,7 +164,9 @@ export default function QuestModerationTab({
                 </div>
 
                 <div className="mt-4 rounded-xl border border-[#D6E5F2] bg-[#EEF6FB]/75 p-4 text-base font-semibold text-[#1A2347] dark:border-white/10 dark:bg-[#141B38] dark:text-[#F7FCFF]">
-                  &ldquo;{q.question_text}&rdquo;
+                  &ldquo;
+                  <AppleEmojiText text={q.question_text} />
+                  &rdquo;
                 </div>
 
                 {/* Action / Confirmation Row */}

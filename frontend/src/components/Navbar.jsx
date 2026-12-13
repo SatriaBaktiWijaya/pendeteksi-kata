@@ -33,30 +33,43 @@ export default function Navbar() {
   }, [mobileOpen])
 
   return (
-    <div
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        scrolled ? 'px-3 pt-3 sm:px-6' : 'px-0 pt-0'
-      }`}
-    >
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[#3B5BFF] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
-      >
-        Lewati ke konten utama
-      </a>
+    <>
+      {/* Progressive Top-Edge Blur Veil behind floating navbar when scrolled */}
+      <div
+        aria-hidden="true"
+        style={{
+          maskImage: 'linear-gradient(to bottom, black 35%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, black 35%, transparent 100%)',
+        }}
+        className={`pointer-events-none fixed inset-x-0 top-0 z-40 h-20 bg-gradient-to-b from-white/65 via-white/25 to-transparent backdrop-blur-md transition-opacity duration-300 ease-out sm:h-24 dark:from-[#0B1026]/75 dark:via-[#0B1026]/30 dark:to-transparent ${
+          scrolled ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
 
-      <header
-        className={`mx-auto backdrop-blur-xl transition-all duration-300 ${
-          scrolled
-            ? 'max-w-5xl rounded-2xl border border-[#D6E5F2] bg-white/95 shadow-[0_12px_32px_-12px_rgba(26,35,71,0.12)] dark:border-white/15 dark:bg-[#1C254A]/95 dark:shadow-[0_14px_36px_-12px_rgba(8,12,28,0.65)]'
-            : 'max-w-full border-b border-[#D6E5F2] bg-[#F7FCFF]/90 dark:border-white/10 dark:bg-[#141B38]/90'
+      <div
+        className={`sticky top-0 z-50 transition-all duration-300 ease-out ${
+          scrolled ? 'px-3 pt-3 sm:px-6' : 'px-0 pt-0'
         }`}
       >
-        <div
-          className={`mx-auto flex items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6 ${
-            scrolled ? 'h-14' : 'h-16 max-w-7xl lg:px-8'
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[#3B5BFF] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+        >
+          Lewati ke konten utama
+        </a>
+
+        <header
+          className={`mx-auto backdrop-blur-xl transition-all duration-300 ease-out ${
+            scrolled
+              ? 'max-w-[1040px] rounded-2xl border border-[#D6E5F2] bg-white/95 shadow-[0_12px_32px_-12px_rgba(26,35,71,0.12)] dark:border-white/15 dark:bg-[#1C254A]/95 dark:shadow-[0_14px_36px_-12px_rgba(8,12,28,0.65)]'
+              : 'max-w-full border-b border-[#D6E5F2] bg-[#F7FCFF]/90 dark:border-white/10 dark:bg-[#141B38]/90'
           }`}
         >
+          <div
+            className={`mx-auto flex items-center justify-between gap-4 transition-all duration-300 ease-out ${
+              scrolled ? 'h-14 px-4 sm:px-6' : 'h-16 max-w-[1360px] px-5 sm:px-8 lg:px-10'
+            }`}
+          >
           {/* Brand Logo */}
           <Link
             to="/"
@@ -187,7 +200,8 @@ export default function Navbar() {
             </div>
           </div>
         )}
-      </header>
-    </div>
+        </header>
+      </div>
+    </>
   )
 }

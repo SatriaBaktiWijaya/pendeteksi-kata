@@ -12,6 +12,7 @@ import {
 import { useTheme } from '../context/ThemeContext.jsx'
 import { API_BASE_URL, getCategoryMeta, getThemeCategoryColor } from '../data/samples.js'
 import { AiScanningOverlay, AnimatedCounter } from './motion/MotionPrimitives.jsx'
+import { AppleEmojiText } from './AppleEmoji.jsx'
 import GeoSquadAvatar, {
   GEO_SQUAD_MAP,
   MOOD_LABELS,
@@ -49,14 +50,20 @@ function HighlightedPreview({ text, phrases, color }) {
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
 
-  if (!valid.length) return <span>{text}</span>
+  if (!valid.length) return <AppleEmojiText text={text} />
 
   const regex = new RegExp(`(${valid.map(escapeRegExp).join('|')})`, 'gi')
   return (
     <>
       {text.split(regex).map((part, idx) => {
         const match = valid.some((p) => p.toLowerCase() === part.toLowerCase())
-        if (!match) return <span key={idx}>{part}</span>
+        if (!match) {
+          return (
+            <span key={idx}>
+              <AppleEmojiText text={part} />
+            </span>
+          )
+        }
         return (
           <mark
             key={idx}
@@ -67,7 +74,7 @@ function HighlightedPreview({ text, phrases, color }) {
               boxShadow: `inset 0 -1px 0 ${color}75`,
             }}
           >
-            {part}
+            <AppleEmojiText text={part} />
           </mark>
         )
       })}
@@ -382,7 +389,7 @@ export default function LiveDemoWidget() {
                       Analisis Model &amp; Paralinguistik
                     </div>
                     <p className="prose-measure text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
-                      {result.reasoning}
+                      <AppleEmojiText text={result.reasoning} />
                     </p>
                   </div>
 
