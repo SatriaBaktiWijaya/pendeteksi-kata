@@ -19,7 +19,7 @@ from app.schemas import (
     LabelFeedbackReviewRequest,
 )
 from app.security import get_optional_user, require_roles
-from app.services.analyzer import normalize_for_exact_rule
+from app.services.analyzer import invalidate_analyzer_cache, normalize_for_exact_rule
 from app.services.audit import record_audit_log
 from app.taxonomy import get_category_by_code
 
@@ -207,6 +207,8 @@ def submit_label_feedback(
         )
 
     db.commit()
+    if should_auto_approve:
+        invalidate_analyzer_cache()
     db.refresh(record)
     return record
 
@@ -302,6 +304,7 @@ def review_label_feedback(
         request=request,
     )
     db.commit()
+    invalidate_analyzer_cache()
     db.refresh(record)
     return record
 
@@ -480,6 +483,7 @@ def create_auto_label_rule(
         request=request,
     )
     db.commit()
+    invalidate_analyzer_cache()
     db.refresh(rule)
     return rule
 
@@ -530,6 +534,7 @@ def update_auto_label_rule(
         request=request,
     )
     db.commit()
+    invalidate_analyzer_cache()
     db.refresh(rule)
     return rule
 
@@ -560,4 +565,5 @@ def delete_auto_label_rule(
         request=request,
     )
     db.commit()
+    invalidate_analyzer_cache()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
