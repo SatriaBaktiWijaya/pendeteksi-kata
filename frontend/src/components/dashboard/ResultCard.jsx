@@ -9,6 +9,7 @@ import {
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { getCategoryMeta, getThemeCategoryColor } from '../../data/samples.js'
 import GeoSquadAvatar from '../GeoSquadAvatar.jsx'
+import { AppleEmojiText } from '../AppleEmoji.jsx'
 
 function escapeRegExp(string) {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -21,7 +22,7 @@ function HighlightedText({ text, phrases, accentColor }) {
     .sort((a, b) => b.length - a.length)
 
   if (!validPhrases.length) {
-    return <span>{text}</span>
+    return <AppleEmojiText text={text} />
   }
 
   const pattern = new RegExp(`(${validPhrases.map(escapeRegExp).join('|')})`, 'gi')
@@ -34,7 +35,11 @@ function HighlightedText({ text, phrases, accentColor }) {
           (phrase) => phrase.toLowerCase() === part.toLowerCase(),
         )
         if (!isMatch) {
-          return <span key={index}>{part}</span>
+          return (
+            <span key={index}>
+              <AppleEmojiText text={part} />
+            </span>
+          )
         }
         return (
           <mark
@@ -46,7 +51,7 @@ function HighlightedText({ text, phrases, accentColor }) {
               boxShadow: `inset 0 -1px 0 ${accentColor}75`,
             }}
           >
-            {part}
+            <AppleEmojiText text={part} />
           </mark>
         )
       })}
@@ -189,7 +194,7 @@ export default function ResultCard({ item, index, onEdit }) {
                   key={`${kw}-${idx}`}
                   className="rounded-md border border-[#D6E5F2] bg-[#EEF6FB] px-2 py-0.5 text-xs font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#141B38] dark:text-[#B8C5E6]"
                 >
-                  {kw}
+                  <AppleEmojiText text={kw} />
                 </span>
               ))}
             </div>
@@ -204,14 +209,15 @@ export default function ResultCard({ item, index, onEdit }) {
           Alasan Analisis
         </div>
         <p className="prose-measure text-xs leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
-          {item.reasoning}
+          <AppleEmojiText text={item.reasoning} />
         </p>
 
         {item.researcher_note && (
           <div className="mt-2.5 flex items-start gap-1.5 border-t border-[#D6E5F2] pt-2 text-xs text-[#0B7A6C] dark:border-white/10 dark:text-[#1CE3C8]">
             <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
-              <strong>Catatan Peneliti:</strong> {item.researcher_note}
+              <strong>Catatan Peneliti:</strong>{' '}
+              <AppleEmojiText text={item.researcher_note} />
             </span>
           </div>
         )}

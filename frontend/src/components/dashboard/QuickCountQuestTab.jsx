@@ -28,6 +28,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext.jsx'
+import { AppleEmojiText } from '../AppleEmoji.jsx'
 import {
   VARIANT_CONDITIONS,
   clearQuestTelemetry,
@@ -359,8 +360,7 @@ export default function QuickCountQuestTab({ data, loading, onRefresh }) {
           Efek Kondisi Paralinguistik
         </h3>
         <p className="mt-0.5 text-xs text-[#4B587C] dark:text-[#B8C5E6]">
-          Persentase persepsi Sopan vs Kurang Sopan/Berisiko per tanda paralinguistik (Emoji 🙏/😅/🙂/🙃,
-          Tanpa Emoji, Tanda Seru !!!, CAPSLOCK)
+          <AppleEmojiText text="Persentase persepsi Sopan vs Kurang Sopan/Berisiko per tanda paralinguistik (Emoji 🙏/😅/🙂/🙃, Tanpa Emoji, Tanda Seru !!!, CAPSLOCK)" />
         </p>
 
         {variantChartData.length === 0 ? (
@@ -453,14 +453,23 @@ export default function QuickCountQuestTab({ data, loading, onRefresh }) {
                     </td>
                     <td className="px-3 py-2.5 align-top text-xs">
                       <span className="rounded-md border border-[#D6E5F2] bg-[#EEF6FB] px-2 py-0.5 font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#1C254A] dark:text-[#F7FCFF]">
-                        {VARIANT_CONDITIONS[row.variant_condition]?.short || row.variant_condition}
+                        <AppleEmojiText
+                          text={
+                            VARIANT_CONDITIONS[row.variant_condition]?.short ||
+                            row.variant_condition
+                          }
+                        />
                       </span>
                     </td>
                     <td className="max-w-[240px] px-3 py-2.5 align-top">
-                      <div className="truncate font-medium">{row.selected_choice_or_input}</div>
+                      <div className="truncate font-medium">
+                        <AppleEmojiText text={row.selected_choice_or_input} />
+                      </div>
                       {row.rationale_note && (
                         <div className="mt-0.5 truncate text-xs italic text-[#4B587C] dark:text-[#B8C5E6]">
-                          &ldquo;{row.rationale_note}&rdquo;
+                          &ldquo;
+                          <AppleEmojiText text={row.rationale_note} />
+                          &rdquo;
                         </div>
                       )}
                     </td>
@@ -679,7 +688,9 @@ export default function QuickCountQuestTab({ data, loading, onRefresh }) {
                   </div>
 
                   <p className="mt-2.5 text-base font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
-                    &ldquo;{q.question_text}&rdquo;
+                    &ldquo;
+                    <AppleEmojiText text={q.question_text} />
+                    &rdquo;
                   </p>
 
                   <div className="mt-3">

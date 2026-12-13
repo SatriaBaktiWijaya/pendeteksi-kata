@@ -123,15 +123,18 @@ frontend/
     │   └── ThemeContext.jsx        # Toggle Light Mode (default) / Deep Navy Dark Mode
     ├── data/
     │   ├── samples.js              # Konstanta API_BASE_URL, palet warna 11 taksonomi WCAG AA, preset teks
-    │   └── questResearch.js        # Skenario terkontrol lintas budaya, variasi paralinguistik, store telemetri, & ekspor CSV SPSS
+    │   ├── questQuestionPool.js    # Bank 33 skenario acak (11 kategori × 3 variasi) dengan konteks & paralinguistik
+    │   └── questResearch.js        # Pengacakan soal prioritas lock/unlock, store telemetri, persona, & ekspor CSV SPSS
     ├── pages/
     │   ├── LandingPage.jsx         # Halaman utama: Hero Bauhaus, LiveDemoWidget, BentoShowcase, TaxonomyExplorer
-    │   ├── QuestPage.jsx           # Arena Simulasi Quest (Mode Riset/Batch, konteks relasi, opsi+balasan bebas, telemetri, feedback edukatif)
+    │   ├── QuestPage.jsx           # Arena Simulasi Quest (lock/unlock 11 maskot, streak, Mode Riset/Batch, telemetri, feedback)
     │   ├── LoginPage.jsx           # Halaman autentikasi (Admin / Researcher / Guest)
     │   └── DashboardPage.jsx       # Workspace peneliti: analisis live/batch, grafik, Chi-Square, kurasi KB, Rekap & Telemetri Quest
     └── components/
+        ├── AppleEmoji.jsx          # Renderer emoji bergaya Apple/macOS (CDN emoji-datasource-apple + fallback otomatis) & helper teks
         ├── AsikLogo.tsx            # Logo flat-geometric ASIK! (Cobalt, Mint, Lilac Pink, Deep Navy) + public/favicon.svg
-        ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (1 per kategori 1–11: Sapa, Rama, Sindir, Cemooh, Ironi, Bentak, Tegur, Cerca, Provo, Keluh, Ulang) & pemilih avatar Quest
+        ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (Sapa, Rama, Sindi, Cemo, Roni, Bara, Tegu, Ceci, Pantik, Sambat, Gema) + dialog reaktif
+        ├── QuestPersonaCard.jsx    # Kartu Persona Komunikasi bergaya Spotify Wrapped + Interactive Holographic Foil & ekspor PNG
         ├── Navbar.jsx              # Navigasi global dengan <AsikLogo />, skip-link, tablet-safe & toggle tema
         ├── HeroGeometricScene.jsx  # Komposisi ubin segitiga Bauhaus + kartu simulasi chat interaktif
         ├── LiveDemoWidget.jsx      # 1 Input Bar publik yang langsung memanggil /api/demo/analyze (IndoBERTweet)

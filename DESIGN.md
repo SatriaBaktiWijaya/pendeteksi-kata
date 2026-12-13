@@ -70,14 +70,14 @@ ASIK! menggunakan **11 maskot unik, satu untuk setiap kategori resmi** (`fronten
 | :---: | :--- | :--- | :--- |
 | 01 | **Sapa** | Kapsul — Mint `#1CE3C8` | `happy`: senyum lebar |
 | 02 | **Rama** | Awan — Sky `#7DD3FC` | `calm`: senyum gigi kelinci |
-| 03 | **Sindir** | Segitiga — Cobalt `#3B5BFF` | `sarcastic`: mata setengah terpejam |
-| 04 | **Cemooh** | Berlian — Rose `#F43F5E` | `sneer`: seringai bertaring |
-| 05 | **Ironi** | Slab miring — Periwinkle `#6F6EFF` | `eyeroll`: bola mata berputar ke atas |
-| 06 | **Bentak** | Bintang-blob — Merah `#EF4444` | `shout`: mulut terbuka lebar |
-| 07 | **Tegur** | Blok persegi — Amber `#FBBF24` | `stern`: alis lurus tegas |
-| 08 | **Cerca** | Trapesium — Magenta `#C026D3` | `harsh`: mata menyipit, mulut bergelombang |
-| 09 | **Provo** | Api — Oranye `#F97316` | `taunt`: menjulurkan lidah |
-| 10 | **Keluh** | Tetesan — Violet `#A855F7` | `sad`: air mata jatuh |
-| 11 | **Ulang** | Blob tiga bukit — Pink `#EC4899` | `dizzy`: mata spiral berputar |
+| 03 | **Sindi** | Segitiga — Cobalt `#3B5BFF` | `sarcastic`: mata setengah terpejam |
+| 04 | **Cemo** | Berlian — Rose `#F43F5E` | `sneer`: seringai bertaring |
+| 05 | **Roni** | Slab miring — Periwinkle `#6F6EFF` | `eyeroll`: bola mata berputar ke atas |
+| 06 | **Bara** | Bintang-blob — Merah `#EF4444` | `shout`: mulut terbuka lebar |
+| 07 | **Tegu** | Blok persegi — Amber `#FBBF24` | `stern`: alis lurus tegas |
+| 08 | **Ceci** | Trapesium — Magenta `#C026D3` | `harsh`: mata menyipit, mulut bergelombang |
+| 09 | **Pantik** | Api — Oranye `#F97316` | `taunt`: menjulurkan lidah |
+| 10 | **Sambat** | Tetesan — Violet `#A855F7` | `sad`: air mata jatuh |
+| 11 | **Gema** | Blob tiga bukit — Pink `#EC4899` | `dizzy`: mata spiral berputar |
 
 - **Dua Mode Penggunaan:** Otomatis mengikuti `categoryCode` 1–11 (`HeroGeometricScene`, `LiveDemoWidget`, `TaxonomyExplorer`, `ResultCard`) atau mengunci maskot pilihan pemain di `QuestPage` Step 1 sementara ekspresi wajahnya berubah dinamis sepanjang 5 ronde.

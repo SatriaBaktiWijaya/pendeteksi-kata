@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { AppleEmojiText } from './AppleEmoji.jsx'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowRight,
@@ -173,7 +174,9 @@ export default function BentoShowcase() {
                     Quest Emoji
                   </div>
                   <p className="mt-1.5 text-base font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
-                    &ldquo;Oke terserah kamu aja deh 🙃&rdquo;
+                    &ldquo;
+                    <AppleEmojiText text="Oke terserah kamu aja deh 🙃" />
+                    &rdquo;
                   </p>
                   <div className="allo-tnum mt-3 flex flex-wrap gap-2 text-xs font-semibold">
                     <span className="rounded bg-[#1CE3C8]/25 px-2 py-0.5 text-[#0B7A6C] dark:bg-[#1CE3C8]/18 dark:text-[#1CE3C8]">

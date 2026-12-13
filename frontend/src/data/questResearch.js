@@ -1,6 +1,122 @@
 import { TAXONOMY_BY_CODE, getCategoryMeta } from './samples.js'
+import {
+  DEFAULT_REPLY_OPTIONS_BY_PERCEPTION,
+  MASCOT_QUESTION_POOL,
+} from './questQuestionPool.js'
 
 export const QUEST_TELEMETRY_STORAGE_KEY = 'asik_quest_telemetry_v1'
+export const UNLOCKED_MASCOTS_STORAGE_KEY = 'asik_unlocked_mascots'
+export const STARTER_UNLOCKED_CODES = [1, 2]
+export const ALL_MASCOT_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+
+// Feature flag: aktifkan sistem kunci/buka 11 maskot (starter: Sapa & Rama)
+export const ENABLE_MASCOT_LOCK = true
+
+export function loadUnlockedMascots() {
+  try {
+    const raw = window.localStorage.getItem(UNLOCKED_MASCOTS_STORAGE_KEY)
+    if (!raw) return [...STARTER_UNLOCKED_CODES]
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return [...STARTER_UNLOCKED_CODES]
+    const normalized = Array.from(
+      new Set([...STARTER_UNLOCKED_CODES, ...parsed.map((n) => Number(n)).filter((n) => n >= 1 && n <= 11)]),
+    ).sort((a, b) => a - b)
+    return normalized
+  } catch {
+    return [...STARTER_UNLOCKED_CODES]
+  }
+}
+
+export function unlockMascotByCode(code) {
+  const numeric = Number(code)
+  const current = loadUnlockedMascots()
+  if (!numeric || numeric < 1 || numeric > 11 || current.includes(numeric)) {
+    return { unlockedCodes: current, isNewlyUnlocked: false }
+  }
+  const next = [...current, numeric].sort((a, b) => a - b)
+  try {
+    window.localStorage.setItem(UNLOCKED_MASCOTS_STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // ignore storage errors
+  }
+  return { unlockedCodes: next, isNewlyUnlocked: true }
+}
+
+function shuffleArray(items) {
+  const arr = [...items]
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+
+export function computeCommunicationPersona({ correctCount = 0, totalCount = 5, maxStreak = 0, sessionTelemetry = [] }) {
+  const accuracy = totalCount > 0 ? correctCount / totalCount : 0
+  const correctByCode = new Map()
+  for (const row of sessionTelemetry) {
+    if (row.is_correct) {
+      const c = Number(row.target_category_code || row.detected_category_code) || 1
+      correctByCode.set(c, (correctByCode.get(c) || 0) + 1)
+    }
+  }
+
+  let dominantCode = 1
+  let maxHits = -1
+  for (const [code, hits] of correctByCode.entries()) {
+    if (hits > maxHits) {
+      maxHits = hits
+      dominantCode = code
+    }
+  }
+
+  if (maxStreak >= 4 || accuracy === 1) {
+    return {
+      title: 'Diplomat Digital',
+      subtitle: 'Kepekaan pragmatikmu luar biasa tajam lintas konteks & budaya!',
+      dominantCode: dominantCode || 1,
+      badge: 'Sempurna',
+    }
+  }
+  if (dominantCode === 3 || dominantCode === 5) {
+    return {
+      title: 'Radar Sarkasme',
+      subtitle: 'Pujian terbalik dan ironi halus hampir tak pernah lolos dari pantauanmu.',
+      dominantCode,
+      badge: 'Jeli Sindiran',
+    }
+  }
+  if (dominantCode === 6 || dominantCode === 11) {
+    return {
+      title: 'Pawang Capslock',
+      subtitle: 'Kamu jago membedakan nada membentak vs antusiasme di ruang digital.',
+      dominantCode,
+      badge: 'Ahli Paralinguistik',
+    }
+  }
+  if (dominantCode === 1 || dominantCode === 2) {
+    return {
+      title: 'Penjaga Ruang Santun',
+      subtitle: 'Kamu konsisten merawat kehangatan dan kesantunan dalam berinteraksi.',
+      dominantCode,
+      badge: 'Santun & Empatik',
+    }
+  }
+  if (accuracy >= 0.6) {
+    return {
+      title: 'Detektif Pragmatik',
+      subtitle: 'Kamu sigap menangkap nuansa tersembunyi di balik teks & tanda baca.',
+      dominantCode,
+      badge: 'Analitis',
+    }
+  }
+  return {
+    title: 'Penjelajah Lintas Budaya',
+    subtitle: 'Setiap ronde adalah bekal berharga memahami ragam gaya komunikasi digital!',
+    dominantCode: 2,
+    badge: 'Terus Bertumbuh',
+  }
+}
 
 export const VARIANT_CONDITIONS = {
   emoji_pray: { code: 1, label: 'Emoji 🙏 (Memohon/Santun)', short: 'Emoji 🙏', group: 'emoji' },
@@ -414,13 +530,20 @@ export function enrichBackendQuestion(question, index = 0) {
       ? 1
       : variantCondition === 'capslock'
         ? 6
-        : variantCondition === 'emoji_upside_down'
-          ? 3
-          : 2
+        : variantCondition === 'exclamation_triple'
+          ? 11
+          : variantCondition === 'emoji_upside_down'
+            ? 3
+            : variantCondition === 'emoji_smile'
+              ? 5
+              : 2
+  const expectedPerception = baselineCode === 1 || baselineCode === 2 ? 'Sopan' : 'Tidak Sopan'
 
   return {
     ...question,
     scenario_id: `DB-Q${question.id}`,
+    target_category_code: baselineCode,
+    expected_perception: expectedPerception,
     variant_condition: variantCondition,
     interlocutor: ctx.interlocutor,
     interlocutor_type: ctx.interlocutor_type,
@@ -430,34 +553,70 @@ export function enrichBackendQuestion(question, index = 0) {
     context_story: `Pesan diterima melalui ${ctx.channel} dari ${ctx.interlocutor} dalam rangka ${ctx.goal.toLowerCase()}.`,
     baseline_category_code: baselineCode,
     educational_insight: null,
-    reply_options: null,
+    reply_options: DEFAULT_REPLY_OPTIONS_BY_PERCEPTION[expectedPerception],
   }
 }
 
 /**
- * Menghasilkan 5 ronde eksperimen terkontrol dengan mengacak 1 varian paralinguistik
- * per skenario sehingga antar-responden dapat dibandingkan secara eksperimental.
+ * Menghasilkan 5 ronde acak dari 33 skenario (11 kategori × 3 variasi).
+ * Memprioritaskan minimal 3 soal dari kategori maskot yang BELUM TERBUKA
+ * agar pemain selalu punya kesempatan membuka maskot baru tiap sesi.
  */
-export function buildControlledQuestRounds() {
-  return CONTROLLED_SCENARIOS.map((scn, idx) => {
-    const pickedVariant = scn.variants[Math.floor(Math.random() * scn.variants.length)]
-    return {
-      id: 9000 + idx + 1,
-      category: VARIANT_CONDITIONS[pickedVariant.variant_condition]?.group || 'controlled',
-      question_text: pickedVariant.stimulus_text,
-      scenario_id: scn.scenario_id,
-      variant_condition: pickedVariant.variant_condition,
-      interlocutor: scn.interlocutor,
-      interlocutor_type: scn.interlocutor_type,
-      channel: scn.channel,
-      goal: scn.goal,
-      cultural_nuance: scn.cultural_nuance,
-      context_story: scn.context_story,
-      baseline_category_code: pickedVariant.baseline_category_code,
-      educational_insight: pickedVariant.educational_insight,
-      reply_options: scn.reply_options,
+export function buildControlledQuestRounds(unlockedCodes = STARTER_UNLOCKED_CODES, count = 5) {
+  const unlockedSet = new Set(unlockedCodes.map(Number))
+  const shuffledPool = shuffleArray(MASCOT_QUESTION_POOL)
+
+  const lockedCandidates = shuffledPool.filter((q) => !unlockedSet.has(q.target_category_code))
+  const unlockedCandidates = shuffledPool.filter((q) => unlockedSet.has(q.target_category_code))
+
+  const chosen = []
+  const usedCategories = new Set()
+
+  // Prioritaskan hingga 3 soal dari kategori maskot yang masih terkunci (kategori berbeda)
+  const targetLockedCount = Math.min(3, count)
+  for (const q of lockedCandidates) {
+    if (chosen.length >= targetLockedCount) break
+    if (!usedCategories.has(q.target_category_code)) {
+      chosen.push(q)
+      usedCategories.add(q.target_category_code)
     }
-  })
+  }
+
+  // Lengkapi sisa slot dengan kategori berbeda dari seluruh pool yang sudah diacak
+  for (const q of shuffleArray([...unlockedCandidates, ...lockedCandidates])) {
+    if (chosen.length >= count) break
+    if (!usedCategories.has(q.target_category_code)) {
+      chosen.push(q)
+      usedCategories.add(q.target_category_code)
+    }
+  }
+
+  // Fallback jika masih kurang
+  for (const q of shuffledPool) {
+    if (chosen.length >= count) break
+    if (!chosen.some((item) => item.scenario_id === q.scenario_id)) {
+      chosen.push(q)
+    }
+  }
+
+  return shuffleArray(chosen).map((scn, idx) => ({
+    id: 9000 + idx + 1,
+    category: VARIANT_CONDITIONS[scn.variant_condition]?.group || 'controlled',
+    question_text: scn.question_text,
+    scenario_id: scn.scenario_id,
+    target_category_code: scn.target_category_code,
+    expected_perception: scn.expected_perception,
+    variant_condition: scn.variant_condition,
+    interlocutor: scn.interlocutor,
+    interlocutor_type: scn.interlocutor_type || scn.interlocutor,
+    channel: scn.channel,
+    goal: scn.goal,
+    cultural_nuance: scn.cultural_nuance,
+    context_story: scn.context_story,
+    baseline_category_code: scn.target_category_code,
+    educational_insight: scn.educational_insight,
+    reply_options: DEFAULT_REPLY_OPTIONS_BY_PERCEPTION[scn.expected_perception],
+  }))
 }
 
 /**
