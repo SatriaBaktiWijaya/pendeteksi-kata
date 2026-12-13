@@ -146,11 +146,11 @@ class LocalMLEngine:
 
     def get_status(self) -> dict[str, str | bool]:
         if INDOBERTWEET_DIR.exists():
-            preferred = "IndoBERTweet (local: indobertweet_pragmalens)"
+            preferred = "BahasaAsik (local: indobertweet_pragmalens)"
         elif DEFAULT_HF_MODEL_ID:
-            preferred = f"IndoBERTweet (HF Hub: {DEFAULT_HF_MODEL_ID})"
+            preferred = f"BahasaAsik (HF Hub: {DEFAULT_HF_MODEL_ID})"
         elif INDOBERT_DIR.exists():
-            preferred = "IndoBERT (local: indobert_pragmalens)"
+            preferred = "BahasaAsik (local: indobert_pragmalens)"
         elif TFIDF_PATH.exists():
             preferred = "TF-IDF + Logistic Regression"
         else:
@@ -170,11 +170,11 @@ class LocalMLEngine:
             # Prioritas 1: IndoBERTweet lokal, Prioritas 2: HF Hub (satriaasli/pragmalens-indobertweet), Prioritas 3: IndoBERT lokal
             candidates: list[tuple[str | Path, str]] = []
             if INDOBERTWEET_DIR.exists() and (INDOBERTWEET_DIR / "config.json").exists():
-                candidates.append((INDOBERTWEET_DIR, "IndoBERTweet"))
+                candidates.append((INDOBERTWEET_DIR, "BahasaAsik"))
             if DEFAULT_HF_MODEL_ID:
-                candidates.append((DEFAULT_HF_MODEL_ID, "IndoBERTweet"))
+                candidates.append((DEFAULT_HF_MODEL_ID, "BahasaAsik"))
             if INDOBERT_DIR.exists() and (INDOBERT_DIR / "config.json").exists():
-                candidates.append((INDOBERT_DIR, "IndoBERT"))
+                candidates.append((INDOBERT_DIR, "BahasaAsik"))
 
             for model_source, label in candidates:
                 try:

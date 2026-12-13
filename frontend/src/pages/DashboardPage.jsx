@@ -425,7 +425,7 @@ export default function DashboardPage() {
                   ? 'AutoLabel'
                   : patchPayload.previous_detection_source === 'dataset'
                     ? 'KnowledgeBase'
-                    : 'IndoBERTweet',
+                    : 'BahasaAsik',
               user_category_code: patchPayload.category_code,
               user_note: patchPayload.researcher_note,
               suggested_pattern: patchPayload.suggested_pattern || null,

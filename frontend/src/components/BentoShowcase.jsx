@@ -38,7 +38,7 @@ export default function BentoShowcase() {
           </h2>
           <p className="prose-measure mt-3 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
             Dirancang untuk presisi ilmiah dan pengalaman kelas produksi — memadukan korpus Telkom
-            University, model lokal IndoBERTweet, simulasi lintas budaya, dan statistik siap publikasi.
+            University, model lokal BahasaAsik, simulasi lintas budaya, dan statistik siap publikasi.
           </p>
         </motion.div>
 
@@ -49,11 +49,11 @@ export default function BentoShowcase() {
             <div className="flex h-full flex-col justify-between gap-6">
               <div>
                 <h3 className="text-2xl font-bold tracking-tight text-[#1A2347] dark:text-[#F7FCFF]">
-                  Kamus Riset &amp; IndoBERTweet
+                  Kamus Riset &amp; BahasaAsik
                 </h3>
                 <p className="prose-measure mt-2 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
                   Komentar dicocokkan lebih dulu ke 3.441+ pola korpus riset secara instan. Kosakata
-                  slang baru otomatis dianalisis model lokal IndoBERTweet lalu disimpan sebagai
+                  slang baru otomatis dianalisis model lokal BahasaAsik lalu disimpan sebagai
                   memori riset baru.
                 </p>
               </div>
@@ -83,7 +83,7 @@ export default function BentoShowcase() {
 
                   <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BFF] px-2.5 py-1.5 font-bold text-white dark:bg-[#6F6EFF]">
                     <Cpu className="h-3.5 w-3.5" />
-                    IndoBERTweet ML
+                    BahasaAsik
                   </span>
 
                   <ArrowRight className="h-4 w-4 text-[#4B587C]" aria-hidden="true" />

@@ -482,7 +482,7 @@ export default function HeroGeometricScene({
                       />
                     ))}
                   </span>
-                  <span>IndoBERTweet • Live Preview</span>
+                  <span>BahasaAsik • Live Preview</span>
                 </div>
 
                 <div className="flex items-center gap-1.5" role="tablist" aria-label="Pilih contoh simulasi">
@@ -660,7 +660,7 @@ export default function HeroGeometricScene({
                 style={{ backgroundColor: active.accent }}
                 className="h-1.5 w-1.5 rounded-full transition-colors duration-300"
               />
-              8/11 Geo-Squad Live • IndoBERTweet Ready
+              8/11 Geo-Squad Live • BahasaAsik Ready
             </span>
             <span className="allo-tnum text-[10px] opacity-80">
               {isPaused ? 'Dijeda saat hover' : 'Auto-cycle 4,5 dtk'}

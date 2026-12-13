@@ -182,7 +182,7 @@ export default function LiveDemoWidget() {
               ? 'AutoLabel'
               : result.detection_source === 'dataset'
                 ? 'KnowledgeBase'
-                : 'IndoBERTweet',
+                : 'BahasaAsik',
           user_category_code: Number(correctedCode),
           user_note: correctionNote.trim() || null,
           source_page: 'live_demo',
@@ -247,7 +247,7 @@ export default function LiveDemoWidget() {
                   Ketik satu kalimat atau pilih preset untuk melihat reaksi{' '}
                   <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">Geo-Squad</span>{' '}
                   dan 11 kategori kesantunan{' '}
-                  <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">IndoBERTweet</span>.
+                  <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">BahasaAsik</span>.
                 </p>
               </div>
             </div>
@@ -408,7 +408,7 @@ export default function LiveDemoWidget() {
                         ) : (
                           <>
                             <Cpu className="h-3.5 w-3.5" />
-                            IndoBERTweet ML
+                            BahasaAsik
                           </>
                         )}
                       </span>
@@ -480,7 +480,7 @@ export default function LiveDemoWidget() {
                           Kemungkinan Kategori
                         </span>
                         <span className="text-[11px] font-medium text-[#4B587C]/80 dark:text-[#94A3B8]/80">
-                          Top {result.top_predictions.length} IndoBERTweet
+                          Top {result.top_predictions.length} BahasaAsik
                         </span>
                       </div>
 

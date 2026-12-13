@@ -104,7 +104,7 @@ export default function ResultCard({ item, index, onEdit }) {
                 ? 'Cocok dengan aturan Auto-Label Terkurasi (Exact / Pola Frasa) dari peneliti'
                 : isDataset
                   ? 'Cocok persis dengan entri yang diverifikasi peneliti di Knowledge Base'
-                  : 'Diklasifikasikan oleh model lokal IndoBERTweet'
+                  : 'Diklasifikasikan oleh model lokal BahasaAsik'
             }
             className={`inline-flex items-center gap-1 text-xs font-semibold ${
               isAutoLabel
@@ -127,7 +127,7 @@ export default function ResultCard({ item, index, onEdit }) {
             ) : (
               <>
                 <Cpu className="h-3.5 w-3.5" />
-                IndoBERTweet ML
+                BahasaAsik
               </>
             )}
           </span>

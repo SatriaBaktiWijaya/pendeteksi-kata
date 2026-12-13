@@ -226,7 +226,7 @@ export default function LandingPage() {
                   oleh Ruang Santun, Ilmu Komunikasi Telkom University. Platform gamifikasi dan
                   detektor kesantunan berbasis{' '}
                   <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                    IndoBERTweet &amp; Paralinguistik
+                    BahasaAsik &amp; Paralinguistik
                   </span>{' '}
                   dengan klasifikasi 11 kategori resmi siap uji Chi-Square &amp; SPSS.
                 </motion.p>
@@ -269,7 +269,7 @@ export default function LandingPage() {
                       {countAcc.toFixed(1).replace('.', ',')}%
                     </div>
                     <div className="mt-1 text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                      Akurasi IndoBERTweet
+                      Akurasi BahasaAsik
                     </div>
                   </div>
                   <div>

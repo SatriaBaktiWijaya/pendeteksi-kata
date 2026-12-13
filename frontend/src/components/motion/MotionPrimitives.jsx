@@ -95,7 +95,7 @@ export function AiScanningOverlay({ label = 'Mesin Analisis ASIK! sedang meminda
         </div>
 
         <div className="text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-          Kamus Terverifikasi → Inferensi Lokal IndoBERTweet
+          Kamus Terverifikasi → Inferensi Lokal BahasaAsik
         </div>
       </div>
     </motion.div>
