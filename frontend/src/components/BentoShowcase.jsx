@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { SpotlightCard } from './motion/SaasPrimitives.jsx'
+import { useBahasaAsikInfo } from './BahasaAsikModal.jsx'
 
 const CHI_BARS = [
   { label: 'K1', h: 0.68, color: '#1CE3C8' },
@@ -22,6 +23,7 @@ const CHI_BARS = [
 
 export default function BentoShowcase() {
   const prefersReduced = useReducedMotion()
+  const { openInfo } = useBahasaAsikInfo()
 
   return (
     <section id="pilar" className="scroll-mt-24 py-16 sm:py-24">
@@ -38,7 +40,7 @@ export default function BentoShowcase() {
           </h2>
           <p className="prose-measure mt-3 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
             Dirancang untuk presisi ilmiah dan pengalaman kelas produksi — memadukan korpus Telkom
-            University, model lokal IndoBERTweet, simulasi lintas budaya, dan statistik siap publikasi.
+            University, model lokal BahasaAsik, simulasi lintas budaya, dan statistik siap publikasi.
           </p>
         </motion.div>
 
@@ -49,11 +51,11 @@ export default function BentoShowcase() {
             <div className="flex h-full flex-col justify-between gap-6">
               <div>
                 <h3 className="text-2xl font-bold tracking-tight text-[#1A2347] dark:text-[#F7FCFF]">
-                  Kamus Riset &amp; IndoBERTweet
+                  Kamus Riset &amp; BahasaAsik
                 </h3>
                 <p className="prose-measure mt-2 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
                   Komentar dicocokkan lebih dulu ke 3.441+ pola korpus riset secara instan. Kosakata
-                  slang baru otomatis dianalisis model lokal IndoBERTweet lalu disimpan sebagai
+                  slang baru otomatis dianalisis model lokal BahasaAsik lalu disimpan sebagai
                   memori riset baru.
                 </p>
               </div>
@@ -81,10 +83,15 @@ export default function BentoShowcase() {
 
                   <ArrowRight className="h-4 w-4 text-[#4B587C]" aria-hidden="true" />
 
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BFF] px-2.5 py-1.5 font-bold text-white dark:bg-[#6F6EFF]">
+                  <button
+                    type="button"
+                    onClick={openInfo}
+                    title="Pelajari asal data & cara kerja model BahasaAsik"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#3B5BFF] px-2.5 py-1.5 font-bold text-white transition hover:bg-[#2F4CE6] dark:bg-[#6F6EFF] dark:hover:bg-[#5E5DF0]"
+                  >
                     <Cpu className="h-3.5 w-3.5" />
-                    IndoBERTweet ML
-                  </span>
+                    BahasaAsik
+                  </button>
 
                   <ArrowRight className="h-4 w-4 text-[#4B587C]" aria-hidden="true" />
 

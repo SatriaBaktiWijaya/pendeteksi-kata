@@ -13,7 +13,7 @@ export function TaxonomyMarqueeStrip() {
   return (
     <section
       aria-label="11 Kategori Resmi Taksonomi Telkom University"
-      className="relative py-5"
+      className="relative bg-transparent py-6"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="marquee-mask overflow-hidden py-1">

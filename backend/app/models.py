@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -166,5 +166,56 @@ class AuditLog(Base):
         DateTime(timezone=True),
         nullable=False,
         index=True,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class LabelFeedback(Base):
+    __tablename__ = "label_feedbacks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_text: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    model_category_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    model_category_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    model_confidence: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    model_engine: Mapped[str] = mapped_column(String(64), nullable=False, default="IndoBERTweet")
+    user_category_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    user_category_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    user_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    suggested_pattern: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_page: Mapped[str] = mapped_column(String(32), nullable=False, default="live_demo")
+    submitted_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    final_category_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    final_category_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class AutoLabelRule(Base):
+    __tablename__ = "auto_label_rules"
+    __table_args__ = (UniqueConstraint("rule_type", "pattern", name="uq_auto_label_rules_type_pattern"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    rule_type: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # "exact" | "phrase_combo"
+    pattern: Mapped[str] = mapped_column(Text, nullable=False)
+    category_code: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    main_category: Mapped[str] = mapped_column(String(50), nullable=False)
+    category_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    hit_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )

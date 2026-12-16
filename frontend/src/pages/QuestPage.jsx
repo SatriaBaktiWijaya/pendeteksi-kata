@@ -28,6 +28,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import AsikLogo from '../components/AsikLogo.tsx'
+import WrappedStageBackdrop from '../components/WrappedStageBackdrop.jsx'
 import GeoSquadAvatar, {
   GEO_SQUAD_BY_CODE,
   GEO_SQUAD_MAP,
@@ -63,182 +64,6 @@ const STEPS_META = [
   { num: 3, label: 'Ringkasan' },
   { num: 4, label: 'Usulkan Soal' },
 ]
-
-function Step3AmbientViewportBackdrop({ persona, isDark }) {
-  const { primary, deep } = getMascotPersonaPalette(persona?.dominantCode)
-  const dotColor = `${deep}${isDark ? '45' : '38'}`
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-500 select-none"
-    >
-      {/* Full-Frame Rich Tinted Wash (Primary + Deep — Anti-Washed-Out) */}
-      <div
-        className="absolute inset-0 transition-all duration-500"
-        style={{
-          backgroundImage: isDark
-            ? `linear-gradient(155deg, ${primary}45 0%, rgba(11, 16, 38, 0.78) 52%, ${deep}3A 100%)`
-            : `linear-gradient(155deg, ${primary}3A 0%, ${deep}1C 52%, ${primary}33 100%)`,
-        }}
-      />
-
-      {/* Top-Left Broad Ambient Orb */}
-      <div
-        className="absolute -top-24 -left-24 h-[480px] w-[480px] rounded-full blur-[120px] transition-all duration-500 sm:h-[640px] sm:w-[640px]"
-        style={{
-          background: `radial-gradient(circle, ${primary} 0%, ${deep}99 42%, transparent 72%)`,
-          opacity: isDark ? 0.4 : 0.36,
-        }}
-      />
-
-      {/* Bottom-Right Broad Ambient Orb */}
-      <div
-        className="absolute -right-24 -bottom-24 h-[500px] w-[500px] rounded-full blur-[120px] transition-all duration-500 sm:h-[660px] sm:w-[660px]"
-        style={{
-          background: `radial-gradient(circle, ${deep} 0%, ${primary}99 42%, transparent 72%)`,
-          opacity: isDark ? 0.38 : 0.34,
-        }}
-      />
-
-      {/* Center Focal Glow Behind Card */}
-      <div
-        className="absolute top-1/2 left-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px] transition-all duration-500 sm:h-[740px] sm:w-[740px]"
-        style={{
-          background: `radial-gradient(circle, ${primary} 0%, transparent 70%)`,
-          opacity: isDark ? 0.42 : 0.38,
-        }}
-      />
-
-      {/* Full-Viewport Subtle Tinted Dot-Grid fading smoothly to edges */}
-      <div
-        className="absolute inset-0 transition-all duration-500"
-        style={{
-          backgroundImage: `radial-gradient(${dotColor} 1.3px, transparent 1.3px)`,
-          backgroundSize: '24px 24px',
-          maskImage: 'radial-gradient(ellipse at center, black 40%, transparent 86%)',
-          WebkitMaskImage: 'radial-gradient(ellipse at center, black 40%, transparent 86%)',
-        }}
-      />
-    </div>
-  )
-}
-
-function EditorialKineticBackdrop({ persona, isDark, prefersReducedMotion }) {
-  const { deep } = getMascotPersonaPalette(persona?.dominantCode)
-  const dominantMascot = GEO_SQUAD_BY_CODE[persona?.dominantCode]
-  const personaTitle = (
-    persona?.title ||
-    persona?.name ||
-    persona?.persona ||
-    'PERSONA KOMUNIKASI'
-  ).toUpperCase()
-  const mascotName = (dominantMascot?.name || 'GEO-SQUAD').toUpperCase()
-
-  const rows = [
-    {
-      text: `${personaTitle} • ASIK! • BEDA BUDAYA TETAP ASIK • `,
-      direction: 'left',
-      duration: '42s',
-      outlined: false,
-    },
-    {
-      text: `RUANG SANTUN • TELKOM UNIVERSITY • ${mascotName} • `,
-      direction: 'right',
-      duration: '48s',
-      outlined: true,
-    },
-    {
-      text: `ARENA SIMULASI INTERAKSI & KOMUNIKASI • ${personaTitle} • `,
-      direction: 'left',
-      duration: '38s',
-      outlined: false,
-    },
-  ]
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 left-1/2 z-0 w-screen -translate-x-1/2 overflow-hidden select-none"
-    >
-      <style>{`
-        @keyframes asikMarqueeLeft {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        @keyframes asikMarqueeRight {
-          0% { transform: translateX(-50%); }
-          100% { transform: translateX(0); }
-        }
-        .asik-marquee-track-left {
-          display: flex;
-          width: max-content;
-          animation: asikMarqueeLeft var(--marquee-dur, 42s) linear infinite;
-        }
-        .asik-marquee-track-right {
-          display: flex;
-          width: max-content;
-          animation: asikMarqueeRight var(--marquee-dur, 48s) linear infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .asik-marquee-track-left,
-          .asik-marquee-track-right {
-            animation: none;
-          }
-        }
-      `}</style>
-
-      {/* Full-Bleed Editorial Kinetic Marquee (fades smoothly at viewport edges & behind center card) */}
-      <div
-        className="absolute inset-0 flex flex-col justify-center gap-6 sm:gap-9"
-        style={{
-          maskImage:
-            'linear-gradient(to right, transparent 0%, black 10%, black 28%, rgba(0, 0, 0, 0.3) 50%, black 72%, black 90%, transparent 100%)',
-          WebkitMaskImage:
-            'linear-gradient(to right, transparent 0%, black 10%, black 28%, rgba(0, 0, 0, 0.3) 50%, black 72%, black 90%, transparent 100%)',
-        }}
-      >
-        {rows.map((row, idx) => (
-          <div key={idx} className="overflow-hidden whitespace-nowrap">
-            <div
-              className={
-                prefersReducedMotion
-                  ? 'flex w-max'
-                  : row.direction === 'right'
-                    ? 'asik-marquee-track-right'
-                    : 'asik-marquee-track-left'
-              }
-              style={{ '--marquee-dur': row.duration }}
-            >
-              {[0, 1].map((dup) => (
-                <span
-                  key={dup}
-                  className="text-5xl font-black tracking-tight uppercase transition-colors duration-500 sm:text-7xl"
-                  style={
-                    row.outlined
-                      ? {
-                          color: 'transparent',
-                          WebkitTextStroke: isDark
-                            ? `1.5px ${deep}58`
-                            : `1.5px ${deep}45`,
-                        }
-                      : {
-                          color: deep,
-                          opacity: isDark ? 0.13 : 0.11,
-                        }
-                  }
-                >
-                  {row.text}
-                  {row.text}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 export default function QuestPage() {
   const prefersReducedMotion = useReducedMotion()
@@ -759,9 +584,13 @@ export default function QuestPage() {
 
   return (
     <div className="bg-micro-grid relative flex min-h-screen flex-col overflow-x-clip text-[#1A2347] dark:text-[#F7FCFF]">
-      {/* Full-Viewport Ambient Color Wash & Glow during STEP 03 (edge-to-edge, no boxed cutoff) */}
+      {/* Celebratory Multi-Color Silky Waves & Glass Bubbles Backdrop during STEP 03 */}
       {step === 3 && submitResult && (
-        <Step3AmbientViewportBackdrop persona={sessionPersona} isDark={isDark} />
+        <WrappedStageBackdrop
+          persona={sessionPersona}
+          isDark={isDark}
+          prefersReducedMotion={prefersReducedMotion}
+        />
       )}
 
       <Navbar />
@@ -801,22 +630,28 @@ export default function QuestPage() {
       <main
         id="main-content"
         className={`relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 ${
-          step === 3 ? 'py-5 sm:py-6' : 'py-10 sm:py-12'
+          step === 3 ? 'py-3 sm:py-4' : 'py-10 sm:py-12'
         }`}
       >
-        {/* Top Quest Header */}
+        {/* Top Quest Header (compact on STEP 03 so Wrapped card + buttons fit cleanly in 1 desktop viewport) */}
         <div className="text-center">
-          <h1 className="type-heading text-[#1A2347] dark:text-[#F7FCFF]">
+          <h1
+            className={`${
+              step === 3 ? 'text-2xl font-extrabold tracking-tight sm:text-3xl' : 'type-heading'
+            } text-[#1A2347] dark:text-[#F7FCFF]`}
+          >
             Simulasi Pragmatik <span className="text-[#3B5BFF] dark:text-[#1CE3C8]">Lintas Budaya</span>
           </h1>
-          <p className="prose-measure mx-auto mt-2.5 text-base text-[#4B587C] dark:text-[#B8C5E6]">
-            Beda Budaya, Tetap Asik — uji kepekaan kesantunan berbahasa lintas relasi, tanda
-            paralinguistik (emoji, tanda seru, CAPSLOCK), dan norma budaya dengan telemetri riset.
-          </p>
+          {step !== 3 && (
+            <p className="prose-measure mx-auto mt-2.5 text-base text-[#4B587C] dark:text-[#B8C5E6]">
+              Beda Budaya, Tetap Asik — uji kepekaan kesantunan berbahasa lintas relasi, tanda
+              paralinguistik (emoji, tanda seru, CAPSLOCK), dan norma budaya dengan telemetri riset.
+            </p>
+          )}
         </div>
 
         {/* Step Indicator */}
-        <div className="mx-auto mt-7 max-w-2xl">
+        <div className={`mx-auto max-w-2xl ${step === 3 ? 'mt-3' : 'mt-7'}`}>
           <div className="grid grid-cols-4 gap-2">
             {STEPS_META.map((item) => {
               const currentEffectiveStep = step === 5 ? 4 : step
@@ -826,11 +661,19 @@ export default function QuestPage() {
                 <div
                   key={item.num}
                   className={`rounded-xl border px-3 py-2 text-center transition ${
+                    step === 3 ? 'backdrop-blur-md' : ''
+                  } ${
                     isActive
-                      ? 'border-[#3B5BFF] bg-[#3B5BFF]/10 text-[#3B5BFF] dark:border-[#1CE3C8] dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]'
+                      ? step === 3
+                        ? 'border-[#3B5BFF]/60 bg-white/85 text-[#3B5BFF] shadow-xs dark:border-[#1CE3C8]/70 dark:bg-[#141B38]/82 dark:text-[#1CE3C8]'
+                        : 'border-[#3B5BFF] bg-[#3B5BFF]/10 text-[#3B5BFF] dark:border-[#1CE3C8] dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]'
                       : isCompleted
-                        ? 'border-[#1CE3C8]/50 bg-[#1CE3C8]/14 text-[#0B7A6C] dark:border-[#1CE3C8]/35 dark:bg-[#1CE3C8]/10 dark:text-[#1CE3C8]'
-                        : 'border-[#D6E5F2] bg-white text-[#4B587C] dark:border-white/10 dark:bg-[#1C254A] dark:text-[#B8C5E6]'
+                        ? step === 3
+                          ? 'border-[#1CE3C8]/60 bg-white/80 text-[#0B7A6C] shadow-xs dark:border-[#1CE3C8]/45 dark:bg-[#141B38]/78 dark:text-[#1CE3C8]'
+                          : 'border-[#1CE3C8]/50 bg-[#1CE3C8]/14 text-[#0B7A6C] dark:border-[#1CE3C8]/35 dark:bg-[#1CE3C8]/10 dark:text-[#1CE3C8]'
+                        : step === 3
+                          ? 'border-white/75 bg-white/78 text-[#334155] shadow-xs dark:border-white/15 dark:bg-[#141B38]/74 dark:text-[#B8C5E6]'
+                          : 'border-[#D6E5F2] bg-white text-[#4B587C] dark:border-white/10 dark:bg-[#1C254A] dark:text-[#B8C5E6]'
                   }`}
                 >
                   <div className="allo-tnum text-xs font-bold">STEP 0{item.num}</div>
@@ -1778,17 +1621,10 @@ export default function QuestPage() {
 
         {/* STEP 3: KARTU PERSONA KOMUNIKASI & RINGKASAN RISET */}
         {step === 3 && submitResult && (
-          <section className="mt-4 space-y-5">
-            {/* Full-Bleed Editorial Kinetic Marquee Stage (compact vertical spacing to fit 1 desktop viewport) */}
-            <div className="relative py-3">
-              <EditorialKineticBackdrop
-                persona={sessionPersona}
-                isDark={isDark}
-                prefersReducedMotion={prefersReducedMotion}
-              />
-
-              {/* Spotify Wrapped-style Trading Card + PNG Export (z-10, cleanly isolated from backdrop) */}
-              <div className="relative z-10">
+          <section className="mt-4 space-y-6">
+            {/* Collectible Wrapped Card Stage (centered cleanly in 1 desktop viewport above layered organic waves) */}
+            <div className="relative flex flex-col items-center justify-center py-1">
+              <div className="relative z-10 w-full">
                 <QuestPersonaCard
                   persona={sessionPersona}
                   totalCount={sessionTelemetry.length || totalRounds}

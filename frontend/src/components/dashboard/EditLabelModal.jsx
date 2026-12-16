@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, X } from 'lucide-react'
+import { Check, Loader2, Sparkles, X } from 'lucide-react'
 import { TAXONOMY_11 } from '../../data/samples.js'
 
 export default function EditLabelModal({ item, onClose, onSave, saving }) {
   const [categoryCode, setCategoryCode] = useState(item.category_code)
   const [researcherNote, setResearcherNote] = useState(item.researcher_note || '')
   const [reasoning, setReasoning] = useState(item.reasoning || '')
+  const [saveToFeedback, setSaveToFeedback] = useState(true)
+  const [ruleType, setRuleType] = useState('exact') // 'exact' | 'phrase_combo'
+  const [suggestedPattern, setSuggestedPattern] = useState('')
 
   useEffect(() => {
     const handleKey = (e) => {
@@ -19,10 +22,17 @@ export default function EditLabelModal({ item, onClose, onSave, saving }) {
     event.preventDefault()
     onSave({
       id: item.id,
+      original_text: item.original_text,
+      previous_category_code: item.category_code,
+      previous_confidence_score: item.confidence_score,
+      previous_detection_source: item.detection_source,
       category_code: Number(categoryCode),
       is_manually_edited: true,
       researcher_note: researcherNote.trim() || null,
       reasoning: reasoning.trim() || item.reasoning,
+      save_to_feedback: saveToFeedback,
+      rule_type: ruleType,
+      suggested_pattern: ruleType === 'phrase_combo' ? suggestedPattern.trim() || null : null,
     })
   }
 
@@ -88,6 +98,73 @@ export default function EditLabelModal({ item, onClose, onSave, saving }) {
               ))}
             </optgroup>
           </select>
+        </div>
+
+        {/* Auto-Label & Feedback Database Promotion */}
+        <div className="mt-4 rounded-xl border border-[#6F6EFF]/30 bg-[#6F6EFF]/8 p-3.5 dark:border-[#F3A8F2]/30 dark:bg-[#F3A8F2]/10">
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={saveToFeedback}
+              onChange={(e) => setSaveToFeedback(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded accent-[#3B5BFF] dark:accent-[#1CE3C8]"
+            />
+            <span className="text-xs leading-relaxed font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
+              <span className="inline-flex items-center gap-1 text-[#3B5BFF] dark:text-[#F3A8F2]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Simpan ke Database Feedback &amp; Aktifkan Auto-Label
+              </span>
+              <span className="mt-0.5 block font-normal text-[#4B587C] dark:text-[#B8C5E6]">
+                Koreksi ini otomatis tercatat untuk ekspor fine-tuning dan langsung melabeli teks
+                serupa berikutnya.
+              </span>
+            </span>
+          </label>
+
+          {saveToFeedback && (
+            <div className="mt-3 space-y-2.5 border-t border-[#D6E5F2] pt-3 dark:border-white/10">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRuleType('exact')}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    ruleType === 'exact'
+                      ? 'border-[#3B5BFF] bg-[#3B5BFF] text-white dark:border-[#1CE3C8] dark:bg-[#1CE3C8] dark:text-[#141B38]'
+                      : 'border-[#D6E5F2] bg-white text-[#4B587C] dark:border-white/15 dark:bg-[#141B38] dark:text-[#B8C5E6]'
+                  }`}
+                >
+                  Kalimat Penuh (Exact)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRuleType('phrase_combo')}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    ruleType === 'phrase_combo'
+                      ? 'border-[#3B5BFF] bg-[#3B5BFF] text-white dark:border-[#1CE3C8] dark:bg-[#1CE3C8] dark:text-[#141B38]'
+                      : 'border-[#D6E5F2] bg-white text-[#4B587C] dark:border-white/15 dark:bg-[#141B38] dark:text-[#B8C5E6]'
+                  }`}
+                >
+                  Pola Frasa Kombinasi
+                </button>
+              </div>
+
+              {ruleType === 'phrase_combo' && (
+                <div>
+                  <input
+                    type="text"
+                    value={suggestedPattern}
+                    onChange={(e) => setSuggestedPattern(e.target.value)}
+                    placeholder="Contoh: keren banget + baru datang|telat"
+                    className="w-full rounded-lg border border-[#D6E5F2] bg-white px-3 py-1.5 text-xs text-[#1A2347] placeholder:text-[#4B587C]/65 focus:border-[#3B5BFF] focus:outline-none dark:border-white/15 dark:bg-[#141B38] dark:text-[#F7FCFF] dark:focus:border-[#1CE3C8]"
+                  />
+                  <p className="mt-1 text-xs text-[#4B587C] dark:text-[#B8C5E6]">
+                    Gunakan <code>+</code> untuk frasa wajib berbarengan, dan <code>|</code> untuk
+                    sinonim.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Researcher Note */}

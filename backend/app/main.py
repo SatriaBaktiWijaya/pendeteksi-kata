@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.database import SessionLocal, get_db, init_db
 from app.limiter import limiter
 from app.models import AnalysisResultRecord, KnowledgeBase, Project, User
-from app.routers import auth, batch, quest
+from app.routers import auth, batch, feedback, quest
 from app.schemas import (
     AnalysisResult,
     AnalyzeRequest,
@@ -93,6 +93,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 app.include_router(auth.router)
 app.include_router(quest.router)
 app.include_router(batch.router)
+app.include_router(feedback.router)
 
 
 @app.get("/", tags=["Health"])

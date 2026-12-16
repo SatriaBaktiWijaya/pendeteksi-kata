@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { toPng } from 'html-to-image'
-import { Award, CheckCircle2, Download, Flame, Loader2, RotateCcw, XCircle } from 'lucide-react'
+import { Download, Flame, Loader2, RotateCcw } from 'lucide-react'
 import AsikLogo from './AsikLogo.tsx'
 import { AppleEmojiText } from './AppleEmoji.jsx'
 import GeoSquadAvatar, { GEO_SQUAD_BY_CODE } from './GeoSquadAvatar.jsx'
@@ -37,17 +38,45 @@ export default function QuestPersonaCard({
   onPlayAgainRandomized,
 }) {
   const cardRef = useRef(null)
+  const wiggleTimerRef = useRef(null)
+  const spineGradId = useId()
+  const prefersReducedMotion = useReducedMotion()
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(null)
+  const [isAvatarHovered, setIsAvatarHovered] = useState(false)
+  const [isAvatarWiggling, setIsAvatarWiggling] = useState(false)
+
+  useEffect(() => {
+    return () => {
+      if (wiggleTimerRef.current) clearTimeout(wiggleTimerRef.current)
+    }
+  }, [])
+
+  const triggerAvatarWiggle = () => {
+    if (prefersReducedMotion || exporting) return
+    setIsAvatarWiggling(false)
+    if (wiggleTimerRef.current) clearTimeout(wiggleTimerRef.current)
+    requestAnimationFrame(() => {
+      setIsAvatarWiggling(true)
+      wiggleTimerRef.current = setTimeout(() => setIsAvatarWiggling(false), 460)
+    })
+  }
 
   const dominantMember = GEO_SQUAD_BY_CODE[persona?.dominantCode] || GEO_SQUAD_BY_CODE[1]
   const palette = getMascotPersonaPalette(dominantMember.code)
   const accentHex = palette.primary
   const deepHex = palette.deep
   const lightTint = dominantMember.lightBg
+
+  const safeTotal = Math.max(0, Number(totalCount) || 0)
+  const safeCorrect = Math.max(0, Number(correctCount) || 0)
+  const accuracyPct = safeTotal > 0 ? Math.round((safeCorrect / safeTotal) * 100) : 0
+
   const newlyUnlockedMembers = newlyUnlockedCodes
     .map((code) => GEO_SQUAD_BY_CODE[Number(code)])
     .filter(Boolean)
+  const visibleUnlocked = newlyUnlockedMembers.slice(0, 3)
+  const extraUnlockedCount = Math.max(0, newlyUnlockedMembers.length - visibleUnlocked.length)
 
   const handlePointerMove = (e) => {
     const el = cardRef.current
@@ -68,18 +97,19 @@ export default function QuestPersonaCard({
 
   const handleSavePng = async () => {
     if (!cardRef.current || exporting) return
+    setIsAvatarHovered(false)
+    setIsAvatarWiggling(false)
     setExporting(true)
     setExportError(null)
     try {
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
         filter: (node) => !(node instanceof HTMLElement && node.dataset?.exportIgnore === 'true'),
       })
       const link = document.createElement('a')
       const safeTitle = (persona?.title || 'persona').toLowerCase().replace(/[^a-z0-9]+/g, '-')
-      link.download = `asik-persona-${safeTitle}.png`
+      link.download = `asik-wrapped-${safeTitle}.png`
       link.href = dataUrl
       document.body.appendChild(link)
       link.click()
@@ -91,312 +121,305 @@ export default function QuestPersonaCard({
     }
   }
 
-  const cardSurfaceStyle = isDark
-    ? {
-        backgroundImage: `radial-gradient(circle at 85% 15%, ${accentHex}38 0%, transparent 52%), radial-gradient(circle at 12% 88%, ${deepHex}2E 0%, transparent 48%), linear-gradient(150deg, #0F172A 0%, #141B38 52%, #0B1224 100%)`,
-        boxShadow: `0 26px 64px -14px rgba(0, 0, 0, 0.72), 0 12px 32px -10px ${accentHex}55, 0 0 0 1px ${accentHex}45`,
-      }
-    : {
-        backgroundImage: `radial-gradient(circle at 88% 12%, ${accentHex}29 0%, transparent 50%), radial-gradient(circle at 10% 90%, ${deepHex}20 0%, transparent 46%), linear-gradient(150deg, #FFFFFF 0%, ${lightTint} 54%, #FFFDF9 100%)`,
-        boxShadow: `0 24px 60px -14px ${deepHex}52, 0 10px 28px -10px rgba(15, 23, 42, 0.22), 0 0 0 1px ${accentHex}40`,
-      }
-
-  const dotPatternStyle = {
-    backgroundImage: isDark
-      ? 'radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px)'
-      : 'radial-gradient(rgba(26,35,71,0.07) 1px, transparent 1px)',
-    backgroundSize: '18px 18px',
-  }
-
   return (
-    <div className="mx-auto flex max-w-[440px] flex-col items-center">
-      {/* ADAPTIVE SPOTIFY WRAPPED TRADING CARD + INTERACTIVE HOLOGRAPHIC FOIL (Anti-Blur, No 3D Tilt) */}
+    <div className="mx-auto flex w-full max-w-[396px] flex-col items-center">
+      {/* COLLECTIBLE WRAPPED CARD — Asymmetric Top-Left Arch + Vertical Silver Metallic Spine (Zero 3D Transform) */}
       <div
         ref={cardRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         style={{
-          ...cardSurfaceStyle,
           '--pointer-x': '50%',
           '--pointer-y': '50%',
           '--foil-opacity': '0',
+          boxShadow: isDark
+            ? `0 28px 70px -14px rgba(0, 0, 0, 0.78), 0 14px 36px -10px ${accentHex}58, 0 0 0 1.5px rgba(255, 255, 255, 0.22)`
+            : `0 26px 64px -14px ${deepHex}4A, 0 12px 28px -10px rgba(15, 23, 42, 0.22), 0 0 0 1.5px rgba(255, 255, 255, 0.92)`,
         }}
-        className={`relative w-full overflow-hidden rounded-3xl border-2 p-5 shadow-2xl transition-shadow duration-300 sm:p-6 ${
-          isDark ? 'border-white/20 text-white' : 'border-white/95 text-slate-900'
-        }`}
+        className="relative flex w-full overflow-hidden rounded-tl-[116px] rounded-tr-3xl rounded-br-3xl rounded-bl-3xl bg-white text-slate-900 select-none"
       >
-        {/* Interactive Holographic Foil Sheen + Specular Glare (excluded from PNG export) */}
+        {/* Interactive 2D Holographic Foil Sheen (excluded from PNG export) */}
         <div
           data-export-ignore="true"
           aria-hidden="true"
           style={{
             opacity: 'var(--foil-opacity, 0)',
-            backgroundImage: isDark
-              ? 'radial-gradient(280px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(255,255,255,0.22) 0%, rgba(28,227,200,0.16) 28%, rgba(111,110,255,0.14) 52%, rgba(243,168,242,0.12) 72%, transparent 85%), linear-gradient(125deg, transparent 22%, rgba(255,255,255,0.16) 46%, rgba(251,191,36,0.12) 52%, transparent 74%)'
-              : 'radial-gradient(280px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(255,255,255,0.55) 0%, rgba(28,227,200,0.18) 28%, rgba(111,110,255,0.15) 52%, rgba(243,168,242,0.18) 72%, transparent 86%), linear-gradient(125deg, transparent 22%, rgba(255,255,255,0.45) 46%, rgba(251,191,36,0.14) 52%, transparent 74%)',
+            backgroundImage:
+              'radial-gradient(280px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(255,255,255,0.48) 0%, rgba(28,227,200,0.16) 28%, rgba(111,110,255,0.14) 52%, rgba(243,168,242,0.16) 72%, transparent 86%), linear-gradient(125deg, transparent 22%, rgba(255,255,255,0.38) 48%, rgba(251,191,36,0.12) 54%, transparent 76%)',
           }}
-          className={`pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-300 ${
-            isDark ? 'mix-blend-overlay' : 'mix-blend-soft-light'
-          }`}
+          className="pointer-events-none absolute inset-0 z-30 rounded-[inherit] mix-blend-soft-light transition-opacity duration-300"
         />
 
-        {/* Subtle Glowing Border Highlight Following Cursor (excluded from PNG export) */}
+        {/* LEFT MAIN BODY (~78% width) */}
         <div
-          data-export-ignore="true"
-          aria-hidden="true"
           style={{
-            opacity: 'var(--foil-opacity, 0)',
-            background: `radial-gradient(220px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), ${accentHex}99, transparent 70%)`,
-            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            WebkitMaskComposite: 'xor',
-            maskComposite: 'exclude',
-            padding: '1.5px',
+            backgroundImage: `radial-gradient(125% 78% at 32% 16%, ${accentHex} 0%, ${deepHex}E6 32%, ${accentHex}52 54%, #F8FAFC 76%, #FFFFFF 100%)`,
           }}
-          className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-300"
-        />
-        {/* Subtle Dot-Grid Texture */}
-        <div
-          aria-hidden="true"
-          style={dotPatternStyle}
-          className="pointer-events-none absolute inset-0 opacity-75"
-        />
-
-        {/* Soft Blurred Ambient Radial Orbs (clean, no dark corner blocks) */}
-        <div
-          aria-hidden="true"
-          style={{ backgroundColor: accentHex }}
-          className={`pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full blur-3xl ${
-            isDark ? 'opacity-25' : 'opacity-20'
-          }`}
-        />
-        <div
-          aria-hidden="true"
-          style={{ backgroundColor: accentHex }}
-          className={`pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 rounded-full blur-3xl ${
-            isDark ? 'opacity-20' : 'opacity-18'
-          }`}
-        />
-
-        {/* Top Brand Row */}
-        <div
-          className={`relative z-10 flex items-center justify-between gap-2 border-b pb-4 ${
-            isDark ? 'border-white/12' : 'border-slate-900/10'
-          }`}
+          className="relative z-10 flex w-[78%] flex-col justify-between px-5 pt-7 pb-5"
         >
-          <div className="flex items-center gap-2.5">
-            <AsikLogo size="sm" showText={false} />
-            <div className="text-left leading-tight">
-              <div className={`text-sm font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                ASIK<span style={{ color: accentHex }}>!</span>
-              </div>
-              <div className={`text-[10px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                A Game by Ruang Santun • Telkom University
-              </div>
-            </div>
-          </div>
-          <span
+          {/* Subtle CSS Micro-Grain Texture (100% crisp in Firefox & html-to-image, zero feTurbulence) */}
+          <div
+            aria-hidden="true"
             style={{
-              backgroundColor: accentHex,
-              color: '#FFFFFF',
-              boxShadow: `0 4px 12px -2px ${deepHex}66`,
+              backgroundImage:
+                'radial-gradient(rgba(15, 23, 42, 0.065) 0.75px, transparent 0.75px), radial-gradient(rgba(255, 255, 255, 0.16) 0.75px, transparent 0.75px)',
+              backgroundSize: '10px 10px',
+              backgroundPosition: '0 0, 5px 5px',
             }}
-            className="allo-tnum rounded-full px-3 py-0.5 text-[10px] font-extrabold tracking-wide"
-          >
-            {batchCode}
-          </span>
-        </div>
+            className="pointer-events-none absolute inset-0 opacity-70"
+          />
 
-        {/* Centerpiece: Dominant Mascot + Persona Title */}
-        <div className="relative z-10 mt-5 text-center">
-          <span
+          {/* Subtle Vivid Highlight Halo behind Avatar */}
+          <div
+            aria-hidden="true"
             style={{
-              backgroundColor: isDark ? `${accentHex}30` : '#FFFFFFE6',
-              borderColor: `${accentHex}85`,
-              color: isDark ? '#F8FAFC' : deepHex,
+              background: `radial-gradient(circle, rgba(255, 255, 255, 0.34) 0%, transparent 68%)`,
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold shadow-xs backdrop-blur-sm"
-          >
-            <Award className="h-3.5 w-3.5" style={{ color: accentHex }} />
-            <AppleEmojiText text={`PERSONA KOMUNIKASIMU • ${persona?.badge || 'ASIK!'}`} />
-          </span>
+            className="pointer-events-none absolute top-4 left-1/2 h-52 w-52 -translate-x-1/2 rounded-full"
+          />
 
-          <div className="mt-3.5 flex justify-center">
-            <div
-              style={{
-                borderColor: `${accentHex}75`,
-                boxShadow: `0 12px 32px -10px ${deepHex}${isDark ? '66' : '55'}`,
-              }}
-              className={`rounded-2xl border p-3.5 backdrop-blur-md ${
-                isDark
-                  ? 'bg-white/8'
-                  : 'bg-white/90'
-              }`}
-            >
+          {/* Top-Center Large Circular Mascot Portrait Frame (Tactile 2D Hover & Click Wiggle) */}
+          <style>{`
+            @keyframes asikWrappedWiggle {
+              0% { transform: scale(1.1) translateY(-6px) rotate(-3deg); }
+              25% { transform: scale(1.14) translateY(-9px) rotate(6deg); }
+              55% { transform: scale(1.08) translateY(-4px) rotate(-6deg); }
+              80% { transform: scale(1.11) translateY(-7px) rotate(2deg); }
+              100% { transform: scale(1.1) translateY(-6px) rotate(-3deg); }
+            }
+            .asik-wrapped-wiggle {
+              animation: asikWrappedWiggle 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .asik-wrapped-wiggle {
+                animation: none;
+              }
+            }
+          `}</style>
+          <button
+            type="button"
+            onClick={triggerAvatarWiggle}
+            onMouseEnter={() => setIsAvatarHovered(true)}
+            onMouseLeave={() => setIsAvatarHovered(false)}
+            onFocus={() => setIsAvatarHovered(true)}
+            onBlur={() => setIsAvatarHovered(false)}
+            aria-label={`Sapa maskot dominan ${dominantMember.name}`}
+            className="group relative z-10 flex cursor-pointer flex-col items-center border-0 bg-transparent p-0 focus-visible:outline-none"
+          >
+            <div className="relative overflow-visible">
+              {/* Soft Colored Outer Ring Glow on Hover (excluded from PNG export) */}
+              <div
+                data-export-ignore="true"
+                aria-hidden="true"
+                style={{
+                  boxShadow: `0 0 0 5px ${accentHex}34, 0 0 30px 4px ${accentHex}66`,
+                }}
+                className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
+              />
+
               <div
                 style={{
-                  border: `2.5px solid ${accentHex}`,
-                  boxShadow: `0 6px 18px -4px ${accentHex}66`,
+                  background: `radial-gradient(circle at 50% 28%, #FFFFFF 0%, ${lightTint} 78%, ${accentHex}24 100%)`,
+                  boxShadow: `inset 0 6px 16px rgba(15, 23, 42, 0.12), 0 14px 30px -8px ${deepHex}75`,
                 }}
-                className="inline-flex aspect-square items-center justify-center rounded-full p-1 leading-none"
+                className="relative flex h-40 w-40 items-center justify-center overflow-visible rounded-full border-4 border-white sm:h-44 sm:w-44"
               >
-                <GeoSquadAvatar
-                  character={dominantMember.id}
-                  mood={dominantMember.defaultMood}
-                  size="xl"
-                  isDark={isDark}
-                  selected={false}
-                  interactive={false}
-                  clickable={false}
-                />
-              </div>
-            </div>
-          </div>
-
-          <h3 className={`mt-3.5 text-2xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            <AppleEmojiText text={persona?.title || 'Detektif Pragmatik'} />
-          </h3>
-          <p className={`mx-auto mt-1 max-w-[34ch] text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-            <AppleEmojiText text={persona?.subtitle} />
-          </p>
-          <div
-            className={`mt-2 text-[11px] font-bold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}
-          >
-            Maskot Dominan:{' '}
-            <span style={{ color: isDark ? dominantMember.bodyColor : deepHex }}>
-              {dominantMember.name} ({dominantMember.categoryName})
-            </span>
-          </div>
-        </div>
-
-        {/* Explicit Session Stats Grid */}
-        <div className="relative z-10 mt-5 grid grid-cols-3 gap-2.5">
-          <div
-            className={`rounded-xl border p-3 text-center backdrop-blur-md ${
-              isDark
-                ? 'border-white/12 bg-white/8'
-                : 'border-slate-200/80 bg-white/80 shadow-xs'
-            }`}
-          >
-            <div className={`text-[10px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-              Total Soal
-            </div>
-            <div className={`allo-tnum mt-1 text-lg font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {totalCount} Soal
-            </div>
-          </div>
-
-          <div
-            className={`rounded-xl border p-3 text-center backdrop-blur-md ${
-              isDark
-                ? 'border-white/12 bg-white/8'
-                : 'border-slate-200/80 bg-white/80 shadow-xs'
-            }`}
-          >
-            <div className={`text-[10px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-              Hasil Sesi
-            </div>
-            <div className="allo-tnum mt-1 flex items-center justify-center gap-1.5 text-sm font-extrabold">
-              <span className={`inline-flex items-center gap-0.5 ${isDark ? 'text-[#1CE3C8]' : 'text-emerald-700'}`}>
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {correctCount}
-              </span>
-              <span className={isDark ? 'text-white/30' : 'text-slate-300'}>•</span>
-              <span className={`inline-flex items-center gap-0.5 ${isDark ? 'text-[#FB7185]' : 'text-rose-600'}`}>
-                <XCircle className="h-3.5 w-3.5" />
-                {wrongCount}
-              </span>
-            </div>
-            <div className={`text-[10px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-              {correctCount} Benar • {wrongCount} Salah
-            </div>
-          </div>
-
-          <div
-            className={`rounded-xl border p-3 text-center backdrop-blur-md ${
-              isDark
-                ? 'border-[#FBBF24]/35 bg-[#FBBF24]/14'
-                : 'border-amber-300/80 bg-amber-50/90 shadow-xs'
-            }`}
-          >
-            <div className={`text-[10px] font-semibold ${isDark ? 'text-amber-200' : 'text-amber-800'}`}>
-              Streak Tertinggi
-            </div>
-            <div
-              className={`allo-tnum mt-1 inline-flex items-center justify-center gap-1 text-lg font-extrabold ${
-                isDark ? 'text-[#FBBF24]' : 'text-amber-600'
-              }`}
-            >
-              <Flame className="h-4 w-4" />
-              {maxStreak}x
-            </div>
-          </div>
-        </div>
-
-        {/* Unlocked Mascots Section */}
-        <div
-          className={`relative z-10 mt-5 rounded-xl border p-3.5 backdrop-blur-md ${
-            isDark
-              ? 'border-white/12 bg-white/8'
-              : 'border-slate-200/80 bg-white/80 shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {newlyUnlockedMembers.length > 0
-                ? 'Maskot Baru Terbuka Sesi Ini'
-                : 'Progres Koleksi Maskot'}
-            </span>
-            <span
-              style={{
-                backgroundColor: isDark ? `${accentHex}2A` : `${accentHex}22`,
-                color: isDark ? '#F8FAFC' : '#1A2347',
-              }}
-              className="allo-tnum rounded-full px-2 py-0.5 text-[11px] font-bold"
-            >
-              {totalUnlockedCount} / 11
-            </span>
-          </div>
-
-          {newlyUnlockedMembers.length > 0 ? (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {newlyUnlockedMembers.map((m) => (
                 <div
-                  key={m.id}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 ${
-                    isDark
-                      ? 'border-white/15 bg-[#141B38]/90 text-white'
-                      : 'border-slate-200 bg-white text-slate-900'
+                  className={`flex items-center justify-center overflow-visible transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-105 motion-safe:group-hover:-rotate-2 motion-safe:group-focus-visible:-translate-y-1 motion-safe:group-focus-visible:scale-105 motion-safe:group-focus-visible:-rotate-2 ${
+                    isAvatarWiggling && !prefersReducedMotion ? 'asik-wrapped-wiggle' : ''
                   }`}
                 >
                   <GeoSquadAvatar
-                    character={m.id}
-                    mood={m.defaultMood}
-                    size="xs"
-                    isDark={isDark}
-                    interactive={false}
+                    character={dominantMember.id}
+                    mood={dominantMember.defaultMood}
+                    size={130}
+                    isDark={false}
+                    selected={false}
+                    interactive={!exporting && !prefersReducedMotion}
                     clickable={false}
+                    popOutMode={!exporting}
+                    popOutActive={isAvatarHovered && !exporting}
                   />
-                  <span className="text-xs font-bold">{m.name}</span>
                 </div>
-              ))}
+              </div>
             </div>
-          ) : (
-            <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-              Terus mainkan sesi acak baru untuk menguji seluruh 11 kategori pragmatik Geo-Squad ASIK!
+
+            {/* Dominant Badge Pill (lifts smoothly on group hover) */}
+            <div
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderColor: `${accentHex}55`,
+                color: deepHex,
+                boxShadow: `0 6px 16px -6px ${deepHex}45`,
+              }}
+              className="relative z-10 -mt-3.5 inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[10px] font-extrabold tracking-wide uppercase transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5"
+            >
+              <AppleEmojiText text={persona?.badge || 'ASIK!'} />
+            </div>
+          </button>
+
+          {/* Bold Editorial Typography & Dense Stats */}
+          <div className="relative z-10 mt-4 text-left">
+            <h3 className="text-[26px] leading-[1.04] font-black tracking-tight text-[#0F172A] uppercase sm:text-[28px]">
+              <AppleEmojiText text={persona?.title || 'DETEKTIF PRAGMATIK'} />
+            </h3>
+
+            <p className="mt-1.5 text-[11px] leading-snug font-bold text-slate-600">
+              Maskot Dominan:{' '}
+              <span style={{ color: deepHex }} className="font-extrabold">
+                {dominantMember.name} • {dominantMember.categoryName}
+              </span>
             </p>
-          )}
+
+            {/* Compact 3-Column Bold Editorial Stats Strip */}
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-900/12 pt-3">
+              <div>
+                <div className="text-[9px] font-extrabold tracking-[0.12em] text-slate-500 uppercase">
+                  AKURASI
+                </div>
+                <div className="allo-tnum mt-0.5 text-lg leading-none font-black text-[#0F172A]">
+                  {accuracyPct}%
+                </div>
+                <div className="allo-tnum mt-0.5 text-[10px] font-bold text-slate-500">
+                  {safeCorrect}/{safeTotal} benar
+                </div>
+              </div>
+
+              <div className="border-l border-slate-900/10 pl-2">
+                <div className="text-[9px] font-extrabold tracking-[0.12em] text-slate-500 uppercase">
+                  STREAK
+                </div>
+                <div
+                  style={{ color: deepHex }}
+                  className="allo-tnum mt-0.5 inline-flex items-center gap-0.5 text-lg leading-none font-black"
+                >
+                  <Flame className="h-3.5 w-3.5 shrink-0" />
+                  {maxStreak}x
+                </div>
+                <div className="allo-tnum mt-0.5 text-[10px] font-bold text-slate-500">
+                  {wrongCount} salah
+                </div>
+              </div>
+
+              <div className="border-l border-slate-900/10 pl-2">
+                <div className="text-[9px] font-extrabold tracking-[0.12em] text-slate-500 uppercase">
+                  TERBUKA
+                </div>
+                <div className="allo-tnum mt-0.5 text-lg leading-none font-black text-[#0F172A]">
+                  {totalUnlockedCount}/11
+                </div>
+                <div className="mt-0.5 text-[10px] font-bold text-slate-500">Geo-Squad</div>
+              </div>
+            </div>
+
+            {/* Bottom-Left Compact 1-Row Newly Unlocked Mascot Pills */}
+            <div className="mt-3.5 border-t border-slate-900/10 pt-2.5">
+              {visibleUnlocked.length > 0 ? (
+                <div className="flex items-center gap-1.5 overflow-hidden">
+                  {visibleUnlocked.map((m) => (
+                    <span
+                      key={m.id}
+                      style={{ borderColor: `${accentHex}38` }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-slate-50 py-0.5 pr-2 pl-1 text-[10px] font-extrabold text-slate-800"
+                    >
+                      <GeoSquadAvatar
+                        character={m.id}
+                        mood={m.defaultMood}
+                        size={16}
+                        isDark={false}
+                        interactive={false}
+                        clickable={false}
+                      />
+                      <span>{m.name}</span>
+                    </span>
+                  ))}
+                  {extraUnlockedCount > 0 && (
+                    <span className="allo-tnum shrink-0 rounded-full bg-slate-900/8 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-700">
+                      +{extraUnlockedCount}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
+                  <span>&ldquo;Beda Budaya, Tetap Asik.&rdquo;</span>
+                  <span style={{ color: deepHex }} className="font-extrabold">
+                    #ASIK2026
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Footer Tagline inside Card */}
+        {/* RIGHT VERTICAL METALLIC SPINE (~22% width) with Smooth S-Curve SVG Boundary */}
         <div
-          className={`relative z-10 mt-4 flex items-center justify-between text-[10px] font-semibold ${
-            isDark ? 'text-slate-300' : 'text-slate-600'
-          }`}
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 1px, transparent 1px, transparent 3px), linear-gradient(170deg, #F8FAFC 0%, #CBD5E1 24%, #F1F5F9 48%, #94A3B8 72%, #E2E8F0 88%, #CBD5E1 100%)',
+          }}
+          className="relative z-20 flex w-[22%] flex-col items-center justify-between py-5 text-[#0F172A]"
         >
-          <span>&ldquo;Beda Budaya, Tetap Asik.&rdquo;</span>
-          <span className="allo-tnum font-bold" style={{ color: isDark ? accentHex : '#3B5BFF' }}>
-            #ASIKRuangSantun
-          </span>
+          {/* Smooth S-Curve Left Seam (pure inline SVG, 100% html-to-image PNG safe) */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 520"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-y-0 -left-[16px] h-full w-[18px]"
+          >
+            <defs>
+              <linearGradient id={spineGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#F8FAFC" />
+                <stop offset="25%" stopColor="#CBD5E1" />
+                <stop offset="50%" stopColor="#F1F5F9" />
+                <stop offset="75%" stopColor="#94A3B8" />
+                <stop offset="100%" stopColor="#CBD5E1" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 24 0 L 14 0 C 2 110, 22 210, 10 325 C 2 405, 18 465, 12 520 L 24 520 Z"
+              fill={`url(#${spineGradId})`}
+            />
+            <path
+              d="M 14 0 C 2 110, 22 210, 10 325 C 2 405, 18 465, 12 520"
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.78)"
+              strokeWidth="1.5"
+            />
+          </svg>
+
+          {/* 1. Top: Mini ASIK! Logo + 2026 WRAPPED */}
+          <div className="relative z-10 flex flex-col items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/85 shadow-xs ring-1 ring-slate-900/10">
+              <AsikLogo size="xs" showText={false} />
+            </div>
+            <span
+              style={{ writingMode: 'vertical-rl' }}
+              className="allo-tnum text-[11px] font-black tracking-[0.16em] text-[#0F172A] uppercase"
+            >
+              2026 WRAPPED
+            </span>
+          </div>
+
+          {/* 2. Middle: Category / Persona Status in Deep Dominant Accent */}
+          <div className="relative z-10 my-2 flex items-center justify-center">
+            <span
+              style={{ writingMode: 'vertical-rl', color: deepHex }}
+              className="text-[10px] font-black tracking-[0.18em] uppercase"
+            >
+              PERSONA KOMUNIKASIMU
+            </span>
+          </div>
+
+          {/* 3. Bottom: Thin Divider + Batch/Room Code */}
+          <div className="relative z-10 flex flex-col items-center gap-2.5">
+            <span aria-hidden="true" className="h-6 w-[1.5px] rounded-full bg-slate-900/25" />
+            <span
+              style={{ writingMode: 'vertical-rl' }}
+              className="allo-tnum text-[10px] font-extrabold tracking-[0.14em] text-slate-700 uppercase"
+            >
+              {batchCode}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -404,13 +427,13 @@ export default function QuestPersonaCard({
         <p className="mt-2 text-xs font-medium text-[#E11D48] dark:text-[#FB7185]">{exportError}</p>
       )}
 
-      {/* Card Action Buttons */}
-      <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-3">
+      {/* Card Action Buttons (Compact & Centered) */}
+      <div className="mt-4 flex w-full items-center justify-center gap-2.5">
         <button
           type="button"
           disabled={exporting}
           onClick={handleSavePng}
-          className="btn-gradient-cyber inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold whitespace-nowrap disabled:opacity-55"
+          className="btn-gradient-cyber inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold whitespace-nowrap disabled:opacity-55"
         >
           {exporting ? (
             <>
@@ -428,7 +451,7 @@ export default function QuestPersonaCard({
         <button
           type="button"
           onClick={onPlayAgainRandomized}
-          className="glass-panel glass-panel-hover inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold whitespace-nowrap text-[#1A2347] dark:text-[#F7FCFF]"
+          className="glass-panel glass-panel-hover inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold whitespace-nowrap text-[#1A2347] dark:text-[#F7FCFF]"
         >
           <RotateCcw className="h-4 w-4 shrink-0 text-[#3B5BFF] dark:text-[#1CE3C8]" />
           Main Lagi

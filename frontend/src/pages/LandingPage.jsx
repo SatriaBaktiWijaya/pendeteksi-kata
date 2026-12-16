@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight, Gamepad2, Play } from 'lucide-react'
 import AsikLogo from '../components/AsikLogo.tsx'
 import Navbar from '../components/Navbar.jsx'
-import HeroGeometricScene, { HERO_SHOWCASE } from '../components/HeroGeometricScene.jsx'
+import GeoSquadAvatar from '../components/GeoSquadAvatar.jsx'
+import { BahasaAsikTrigger } from '../components/BahasaAsikModal.jsx'
 import AppleEmoji, { preloadAppleEmojis } from '../components/AppleEmoji.jsx'
 import LiveDemoWidget from '../components/LiveDemoWidget.jsx'
 import BentoShowcase from '../components/BentoShowcase.jsx'
@@ -105,20 +106,237 @@ function getLayeredEmojiAnimate(isActive, motionType, prefersReduced) {
   }
 }
 
+const HERO_FLOATING_MASCOTS = [
+  // Left Wing (6 mascots — organic asymmetric scatter, 3 depth tiers)
+  {
+    id: 'sapa',
+    charId: 'sapa',
+    name: 'Sapa',
+    accent: '#0D9488',
+    headlineLight: '#0D9488',
+    headlineDark: '#2DD4BF',
+    headlineEmoji: '😊',
+    emojiMotion: 'bounce',
+    size: 60,
+    tierClass: 'opacity-100',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'top-[19%] left-[4%] xl:left-[7%]',
+    rotate: -7,
+    floatY: -11,
+    duration: 5.4,
+    delay: 0,
+  },
+  {
+    id: 'roni',
+    charId: 'ironi',
+    name: 'Roni',
+    accent: '#4F46E5',
+    headlineLight: '#4F46E5',
+    headlineDark: '#A5B4FC',
+    headlineEmoji: '🤨',
+    emojiMotion: 'tilt',
+    size: 36,
+    tierClass: 'opacity-75',
+    visibilityClass: 'hidden xl:inline-flex',
+    positionClass: 'top-[28%] left-[18%] xl:left-[20%]',
+    rotate: 11,
+    floatY: -8,
+    duration: 6.4,
+    delay: 0.7,
+  },
+  {
+    id: 'rama',
+    charId: 'rama',
+    name: 'Rama',
+    accent: '#0284C7',
+    headlineLight: '#0284C7',
+    headlineDark: '#38BDF8',
+    headlineEmoji: '🙏',
+    emojiMotion: 'bounce',
+    size: 48,
+    tierClass: 'opacity-90',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'top-[47%] left-[2.5%] xl:left-[4%]',
+    rotate: 8,
+    floatY: -9,
+    duration: 6.1,
+    delay: 0.35,
+  },
+  {
+    id: 'ceci',
+    charId: 'cerca',
+    name: 'Ceci',
+    accent: '#C026D3',
+    headlineLight: '#C026D3',
+    headlineDark: '#E879F9',
+    headlineEmoji: '🗣️',
+    emojiMotion: 'shake',
+    size: 38,
+    tierClass: 'opacity-75',
+    visibilityClass: 'hidden xl:inline-flex',
+    positionClass: 'top-[62%] left-[15%] xl:left-[17.5%]',
+    rotate: -10,
+    floatY: -8,
+    duration: 5.0,
+    delay: 1.1,
+  },
+  {
+    id: 'tegu',
+    charId: 'tegur',
+    name: 'Tegu',
+    accent: '#D97706',
+    headlineLight: '#D97706',
+    headlineDark: '#FBBF24',
+    headlineEmoji: '⚠️',
+    emojiMotion: 'shake',
+    size: 58,
+    tierClass: 'opacity-100',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'bottom-[13%] left-[6%] xl:left-[8.5%]',
+    rotate: -6,
+    floatY: -10,
+    duration: 4.8,
+    delay: 0.5,
+  },
+  {
+    id: 'gema',
+    charId: 'ulang',
+    name: 'Gema',
+    accent: '#DB2777',
+    headlineLight: '#DB2777',
+    headlineDark: '#F472B6',
+    headlineEmoji: '🔁',
+    emojiMotion: 'bounce',
+    size: 44,
+    tierClass: 'opacity-90',
+    visibilityClass: 'hidden xl:inline-flex',
+    positionClass: 'bottom-[6%] left-[22%] xl:left-[24%]',
+    rotate: 9,
+    floatY: -9,
+    duration: 5.7,
+    delay: 1.3,
+  },
+
+  // Right Wing (5 mascots — asymmetric stagger, 3 depth tiers)
+  {
+    id: 'sindi',
+    charId: 'sindir',
+    name: 'Sindi',
+    accent: '#2563EB',
+    headlineLight: '#2563EB',
+    headlineDark: '#60A5FA',
+    headlineEmoji: '🙃',
+    emojiMotion: 'tilt',
+    size: 62,
+    tierClass: 'opacity-100',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'top-[18%] right-[5%] xl:right-[7.5%]',
+    rotate: 7,
+    floatY: -11,
+    duration: 5.6,
+    delay: 0.2,
+  },
+  {
+    id: 'pantik',
+    charId: 'provo',
+    name: 'Pantik',
+    accent: '#EA580C',
+    headlineLight: '#EA580C',
+    headlineDark: '#FB923C',
+    headlineEmoji: '🔥',
+    emojiMotion: 'shake',
+    size: 36,
+    tierClass: 'opacity-75',
+    visibilityClass: 'hidden xl:inline-flex',
+    positionClass: 'top-[33%] right-[18%] xl:right-[19.5%]',
+    rotate: -11,
+    floatY: -8,
+    duration: 6.6,
+    delay: 0.9,
+  },
+  {
+    id: 'bara',
+    charId: 'bentak',
+    name: 'Bara',
+    accent: '#DC2626',
+    headlineLight: '#DC2626',
+    headlineDark: '#F87171',
+    headlineEmoji: '💢',
+    emojiMotion: 'shake',
+    size: 58,
+    tierClass: 'opacity-100',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'top-[50%] right-[3%] xl:right-[5%]',
+    rotate: -7,
+    floatY: -10,
+    duration: 4.5,
+    delay: 0.45,
+  },
+  {
+    id: 'cemo',
+    charId: 'cemooh',
+    name: 'Cemo',
+    accent: '#E11D48',
+    headlineLight: '#E11D48',
+    headlineDark: '#FB7185',
+    headlineEmoji: '🤬',
+    emojiMotion: 'shake',
+    size: 46,
+    tierClass: 'opacity-90',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'bottom-[18%] right-[15%] xl:right-[17.5%]',
+    rotate: 10,
+    floatY: -9,
+    duration: 5.3,
+    delay: 1.15,
+  },
+  {
+    id: 'sambat',
+    charId: 'keluh',
+    name: 'Sambat',
+    accent: '#7C3AED',
+    headlineLight: '#7C3AED',
+    headlineDark: '#C084FC',
+    headlineEmoji: '😩',
+    emojiMotion: 'sigh',
+    size: 48,
+    tierClass: 'opacity-90',
+    visibilityClass: 'lg:inline-flex',
+    positionClass: 'bottom-[7%] right-[5%] xl:right-[8%]',
+    rotate: -8,
+    floatY: -10,
+    duration: 6.0,
+    delay: 0.65,
+  },
+]
+
 export default function LandingPage() {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
   const prefersReduced = useReducedMotion()
-  const [activeHeroIdx, setActiveHeroIdx] = useState(0)
+  const [activeHeroIdx, setActiveHeroIdx] = useState(6) // default Sindi (#2563EB brand blue)
   const countCodes = useCountUp(11, 850, 0, prefersReduced)
   const countAcc = useCountUp(84.7, 1050, 1, prefersReduced)
 
   useEffect(() => {
-    preloadAppleEmojis(HERO_SHOWCASE.map((item) => item.headlineEmoji))
+    preloadAppleEmojis(HERO_FLOATING_MASCOTS.map((item) => item.headlineEmoji))
   }, [])
 
-  const activeHero = HERO_SHOWCASE[activeHeroIdx] || HERO_SHOWCASE[0]
+  useEffect(() => {
+    if (prefersReduced) return undefined
+    const timer = setInterval(() => {
+      setActiveHeroIdx((prev) => (prev + 1) % HERO_FLOATING_MASCOTS.length)
+    }, 4500)
+    return () => clearInterval(timer)
+  }, [prefersReduced])
+
+  const activeHero = HERO_FLOATING_MASCOTS[activeHeroIdx] || HERO_FLOATING_MASCOTS[0]
   const activeHeadlineColor = isDark ? activeHero.headlineDark : activeHero.headlineLight
+  const pillMascots = [0, 1, 2].map((offset) => ({
+    slot: offset,
+    mascot: HERO_FLOATING_MASCOTS[(activeHeroIdx + offset) % HERO_FLOATING_MASCOTS.length],
+    zClass: offset === 0 ? 'z-30' : offset === 1 ? 'z-20' : 'z-10',
+  }))
 
   return (
     <div className="bg-micro-grid relative min-h-screen text-[#1A2347] dark:text-[#F7FCFF]">
@@ -126,176 +344,332 @@ export default function LandingPage() {
       <Navbar />
 
       <main id="main-content" className="relative z-20 overflow-x-clip">
-        {/* HERO SECTION — Left Allo Editorial Copy + Right Interactive 8-Mascot Bauhaus Mosaic */}
-        <section className="relative overflow-hidden pt-10 pb-14 sm:pt-14 sm:pb-16">
-          {/* Soft Floating Ambient Orbs (Light & Dark Adaptive) */}
+        {/* HERO SECTION — Multi-Color Geo-Squad Spectrum Mesh + Clean Text Sanctuary + 11 Floating Mascots */}
+        <section className="relative flex min-h-[72vh] items-center overflow-hidden pt-20 pb-20 sm:pt-24 sm:pb-24">
+          {/* LAYER A: Vivid Multi-Color 11-Mascot Geo-Squad Spectrum Mesh (Soft U-Shape Arch: higher cool/warm flanks, delicate center-bottom curve) */}
           <div
             aria-hidden="true"
-            className="asik-ambient-orb-1 pointer-events-none absolute -top-20 -left-24 h-80 w-80 rounded-full bg-[#3B5BFF]/12 blur-3xl dark:bg-[#1CE3C8]/12"
-          />
+            style={{
+              maskImage:
+                'linear-gradient(to bottom, black 0%, black 72%, rgba(0, 0, 0, 0.45) 88%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, black 0%, black 72%, rgba(0, 0, 0, 0.45) 88%, transparent 100%)',
+            }}
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          >
+            {/* Far Left Flank Cool: Teal (#14B8A6 Sapa) + Sky (#0EA5E9 Rama) */}
+            <div
+              style={{
+                background: 'radial-gradient(circle, #14B8A6 0%, #0EA5E9 54%, transparent 76%)',
+                opacity: isDark ? 0.54 : 0.64,
+              }}
+              className="absolute bottom-[10%] -left-[8%] h-[420px] w-[500px] rounded-full blur-[95px]"
+            />
+            {/* Left-Center Curve Cool: Royal Blue (#2563EB Sindi) + Indigo (#4F46E5 Roni) */}
+            <div
+              style={{
+                background: 'radial-gradient(circle, #2563EB 0%, #4F46E5 54%, transparent 76%)',
+                opacity: isDark ? 0.5 : 0.54,
+              }}
+              className="absolute -bottom-[6%] left-[10%] h-[380px] w-[460px] rounded-full blur-[100px]"
+            />
+            {/* Center-Bottom Soft Dip: Violet (#7C3AED Sambat) + Fuchsia (#C026D3 Ceci) */}
+            <div
+              style={{
+                background: 'radial-gradient(circle, #7C3AED 0%, #C026D3 52%, transparent 76%)',
+                opacity: isDark ? 0.38 : 0.4,
+              }}
+              className="absolute -bottom-[18%] left-[33%] h-[340px] w-[480px] rounded-full blur-[110px]"
+            />
+            {/* Right-Center Curve Transition: Pink (#EC4899 Gema) + Crimson (#E11D48 Cemo) */}
+            <div
+              style={{
+                background: 'radial-gradient(circle, #EC4899 0%, #E11D48 52%, transparent 76%)',
+                opacity: isDark ? 0.42 : 0.46,
+              }}
+              className="absolute right-[22%] -bottom-[14%] h-[350px] w-[460px] rounded-full blur-[105px]"
+            />
+            {/* Right-Bottom Curve Warm: Red (#EF4444 Bara) + Orange (#F97316 Pantik) */}
+            <div
+              style={{
+                background: 'radial-gradient(circle, #EF4444 0%, #F97316 54%, transparent 76%)',
+                opacity: isDark ? 0.5 : 0.58,
+              }}
+              className="absolute right-[6%] -bottom-[4%] h-[380px] w-[460px] rounded-full blur-[98px]"
+            />
+            {/* Far Right Flank Warm: Amber (#F59E0B Tegu) + Orange (#F97316 Pantik) */}
+            <div
+              style={{
+                background: 'radial-gradient(circle, #F59E0B 0%, #F97316 54%, transparent 76%)',
+                opacity: isDark ? 0.52 : 0.64,
+              }}
+              className="absolute -right-[8%] bottom-[10%] h-[420px] w-[500px] rounded-full blur-[95px]"
+            />
+          </div>
+
+          {/* LAYER B: Elliptical Radial White Sanctuary (forms organic U-arch around Headline, Subtitle, CTAs & stat row) */}
           <div
             aria-hidden="true"
-            className="asik-ambient-orb-2 pointer-events-none absolute right-0 -bottom-24 h-96 w-96 rounded-full bg-[#F3A8F2]/18 blur-3xl dark:bg-[#6F6EFF]/16"
+            style={{
+              background: isDark
+                ? 'radial-gradient(ellipse 75% 78% at 50% 25%, #0B1026 55%, transparent 100%)'
+                : 'radial-gradient(ellipse 75% 78% at 50% 25%, #FFFFFF 55%, transparent 100%)',
+            }}
+            className="pointer-events-none absolute inset-0 z-[1]"
           />
 
-          <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-10">
-              {/* Left Copy */}
-              <motion.div
-                variants={staggerContainer}
-                initial={prefersReduced ? false : 'hidden'}
-                animate="show"
-                className="lg:col-span-6"
-              >
-                {/* Eyebrow Pill Badge */}
-                <motion.div variants={fadeUpItem} className="mb-4">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#D6E5F2] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#1A2347] shadow-xs backdrop-blur-sm dark:border-white/15 dark:bg-[#1C254A]/90 dark:text-[#F7FCFF]">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1CE3C8] opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1CE3C8]" />
-                    </span>
-                    A Game by Ruang Santun • Telkom University
+          {/* LAYER C: Long Organic Seamless Bottom Fade-Out (dissolves gently into page canvas before marquee strip) */}
+          <div
+            aria-hidden="true"
+            style={{
+              background: isDark
+                ? 'linear-gradient(to bottom, transparent 0%, rgba(20, 27, 56, 0.28) 42%, rgba(20, 27, 56, 0.72) 76%, #141B38 100%)'
+                : 'linear-gradient(to bottom, transparent 0%, rgba(247, 252, 255, 0.28) 42%, rgba(247, 252, 255, 0.72) 76%, #F7FCFF 100%)',
+            }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-24 sm:h-28"
+          />
+
+          {/* 11 Floating Geo-Squad Mascots — organic asymmetric scatter with 3 depth tiers (zero 3D transform, safe center & top zones) */}
+          <div className="pointer-events-none absolute inset-0 z-10 mx-auto hidden max-w-[1440px] lg:block">
+            {HERO_FLOATING_MASCOTS.map((m, idx) => {
+              const isActiveMascot = activeHeroIdx === idx
+              return (
+                <motion.button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setActiveHeroIdx(idx)}
+                  onMouseEnter={() => setActiveHeroIdx(idx)}
+                  aria-label={`Sorot karakter ${m.name}`}
+                  animate={
+                    prefersReduced
+                      ? undefined
+                      : {
+                          y: [0, m.floatY, 0],
+                          rotate: [m.rotate, m.rotate + (m.rotate > 0 ? 2 : -2), m.rotate],
+                        }
+                  }
+                  transition={
+                    prefersReduced
+                      ? undefined
+                      : {
+                          duration: m.duration,
+                          repeat: Infinity,
+                          ease: 'easeInOut',
+                          delay: m.delay,
+                        }
+                  }
+                  style={{
+                    borderColor: isActiveMascot
+                      ? m.accent
+                      : isDark
+                        ? 'rgba(255, 255, 255, 0.14)'
+                        : 'rgba(214, 229, 242, 0.92)',
+                    boxShadow: isActiveMascot
+                      ? `0 14px 28px -8px ${m.accent}66, 0 0 0 2px ${m.accent}55`
+                      : isDark
+                        ? '0 10px 24px -10px rgba(0, 0, 0, 0.5)'
+                        : '0 10px 22px -10px rgba(26, 35, 71, 0.14)',
+                  }}
+                  className={`pointer-events-auto absolute aspect-square items-center justify-center rounded-full border-2 bg-white/92 p-1.5 backdrop-blur-md transition-all duration-300 hover:z-30 hover:scale-110 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-[#141B38]/90 ${
+                    isActiveMascot ? 'z-20 opacity-100' : m.tierClass
+                  } ${m.visibilityClass} ${m.positionClass}`}
+                >
+                  <GeoSquadAvatar
+                    character={m.charId}
+                    size={m.size}
+                    isDark={isDark}
+                    selected={false}
+                    interactive
+                    clickable={false}
+                  />
+                </motion.button>
+              )
+            })}
+          </div>
+
+          <div className="relative z-20 mx-auto w-full max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+            <motion.div
+              variants={staggerContainer}
+              initial={prefersReduced ? false : 'hidden'}
+              animate="show"
+              className="mx-auto flex max-w-3xl flex-col items-center"
+            >
+              {/* Top Pill Badge with 3 Dynamic Overlapping Mini Geo-Squad Avatars (synced with activeHeroIdx) */}
+              <motion.div variants={fadeUpItem} className="mb-6">
+                <span
+                  style={{
+                    borderColor: isDark ? `${activeHeadlineColor}40` : `${activeHero.accent}38`,
+                    boxShadow: isDark
+                      ? `0 2px 14px -6px ${activeHeadlineColor}38`
+                      : `0 2px 12px -6px ${activeHero.accent}30`,
+                  }}
+                  className="inline-flex items-center gap-2.5 rounded-full border bg-white/92 py-1 pr-3.5 pl-1.5 text-xs font-semibold text-[#1A2347] backdrop-blur-sm transition-[border-color,box-shadow] duration-300 dark:bg-[#1C254A]/90 dark:text-[#F7FCFF]"
+                >
+                  <span className="flex items-center -space-x-1.5" aria-hidden="true">
+                    {pillMascots.map(({ slot, mascot, zClass }) => {
+                      const isPrimarySlot = slot === 0
+                      const slotAccent = isDark ? mascot.headlineDark : mascot.accent
+                      return (
+                        <span
+                          key={slot}
+                          style={
+                            isPrimarySlot
+                              ? {
+                                  boxShadow: `0 0 0 1.5px ${slotAccent}, 0 0 0 3px ${isDark ? '#1C254A' : '#FFFFFF'}`,
+                                }
+                              : undefined
+                          }
+                          className={`relative inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white transition-shadow duration-300 dark:bg-[#141B38] ${zClass} ${
+                            isPrimarySlot ? '' : 'ring-2 ring-white dark:ring-[#1C254A]'
+                          }`}
+                        >
+                          <AnimatePresence initial={false}>
+                            <motion.span
+                              key={mascot.id}
+                              initial={
+                                prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.78 }
+                              }
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={
+                                prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.78 }
+                              }
+                              transition={{
+                                duration: prefersReduced ? 0.1 : 0.22,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              className="absolute inset-0 inline-flex items-center justify-center"
+                            >
+                              <GeoSquadAvatar
+                                character={mascot.charId}
+                                size={22}
+                                isDark={isDark}
+                                selected={false}
+                                interactive={false}
+                                clickable={false}
+                              />
+                            </motion.span>
+                          </AnimatePresence>
+                        </span>
+                      )
+                    })}
                   </span>
-                </motion.div>
-
-                <motion.h1
-                  variants={fadeUpItem}
-                  className="type-display text-[#1A2347] dark:text-[#F7FCFF]"
-                >
-                  Beda Budaya,{' '}
-                  <span className="inline-flex items-baseline whitespace-nowrap">
-                    <span
-                      style={{ color: activeHeadlineColor }}
-                      className="relative inline-block transition-colors duration-500"
-                    >
-                      Tetap Asik.
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          backgroundColor: activeHeadlineColor,
-                          boxShadow: isDark
-                            ? `0 0 14px ${activeHeadlineColor}88`
-                            : `0 2px 10px ${activeHeadlineColor}44`,
-                        }}
-                        className="absolute right-0 -bottom-1 left-0 h-[3px] rounded-full transition-all duration-500"
-                      />
-                    </span>
-                    {/* Pre-Mounted Layered Stack of 8 Apple Emojis (cap-height matched 0.66em, 0ms instant switch) */}
-                    <span
-                      aria-hidden="true"
-                      className="relative ml-2 inline-flex h-[0.66em] w-[0.66em] translate-y-[0.04em] items-center justify-center align-baseline leading-none"
-                    >
-                      {HERO_SHOWCASE.map((item) => {
-                        const isItemActive = item.id === activeHero.id
-                        return (
-                          <motion.span
-                            key={item.id}
-                            initial={false}
-                            animate={getLayeredEmojiAnimate(
-                              isItemActive,
-                              item.emojiMotion,
-                              prefersReduced,
-                            )}
-                            transition={{
-                              duration: prefersReduced ? 0.15 : isItemActive ? 0.28 : 0.18,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className={`absolute inset-0 flex items-center justify-center ${
-                              isItemActive ? 'z-10' : 'pointer-events-none z-0'
-                            }`}
-                          >
-                            <AppleEmoji
-                              emoji={item.headlineEmoji}
-                              sizeClassName="h-full w-full"
-                              className="block"
-                            />
-                          </motion.span>
-                        )
-                      })}
-                    </span>
-                  </span>
-                </motion.h1>
-
-                <motion.p
-                  variants={fadeUpItem}
-                  className="prose-measure mt-4 text-base leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]"
-                >
-                  <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                    ASIK! — Arena Simulasi Interaksi &amp; Komunikasi
-                  </span>{' '}
-                  oleh Ruang Santun, Ilmu Komunikasi Telkom University. Platform gamifikasi dan
-                  detektor kesantunan berbasis{' '}
-                  <span className="font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                    IndoBERTweet &amp; Paralinguistik
-                  </span>{' '}
-                  dengan klasifikasi 11 kategori resmi siap uji Chi-Square &amp; SPSS.
-                </motion.p>
-
-                {/* 2 Focused Primary CTAs */}
-                <motion.div variants={fadeUpItem} className="mt-7 flex flex-wrap items-center gap-3.5">
-                  <Link
-                    to="/quest"
-                    className="btn-gradient-cyber asik-cta-shine inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold"
-                  >
-                    <Gamepad2 className="h-4 w-4" />
-                    Mulai Simulasi Quest
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-
-                  <a
-                    href="#live-demo"
-                    className="glass-panel glass-panel-hover inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-base font-semibold text-[#1A2347] active:scale-[0.98] dark:text-[#F7FCFF]"
-                  >
-                    <Play className="h-4 w-4 text-[#3B5BFF] dark:text-[#1CE3C8]" />
-                    Uji Kalimat
-                  </a>
-                </motion.div>
-
-                {/* Research Telemetry Strip with Count-Up */}
-                <motion.div
-                  variants={fadeUpItem}
-                  className="mt-8 grid max-w-lg grid-cols-3 gap-6 border-t border-[#D6E5F2] pt-5 dark:border-white/15"
-                >
-                  <div>
-                    <div className="allo-tnum text-2xl font-bold text-[#3B5BFF] dark:text-[#7DD3FC]">
-                      {countCodes} Kode
-                    </div>
-                    <div className="mt-1 text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                      Taksonomi Resmi
-                    </div>
-                  </div>
-                  <div>
-                    <div className="allo-tnum text-2xl font-bold text-[#0B7A6C] dark:text-[#1CE3C8]">
-                      {countAcc.toFixed(1).replace('.', ',')}%
-                    </div>
-                    <div className="mt-1 text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                      Akurasi IndoBERTweet
-                    </div>
-                  </div>
-                  <div>
-                    <div className="allo-tnum text-2xl font-bold text-[#1A2347] dark:text-[#F3A8F2]">
-                      χ² Ready
-                    </div>
-                    <div className="mt-1 text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                      Chi-Square &amp; SPSS
-                    </div>
-                  </div>
-                </motion.div>
+                  <span>A Game by Ruang Santun • Telkom University</span>
+                </span>
               </motion.div>
 
-              {/* Right Interactive Floating Glass Console */}
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-                className="lg:col-span-6"
+              {/* Centered Refined Editorial Headline */}
+              <motion.h1
+                variants={fadeUpItem}
+                className="text-5xl leading-[1.12] font-semibold tracking-[-0.03em] text-[#1A2347] sm:text-6xl lg:text-[68px] dark:text-[#F7FCFF]"
               >
-                <HeroGeometricScene
-                  activeIdx={activeHeroIdx}
-                  onChangeActiveIdx={setActiveHeroIdx}
-                />
+                <span className="block">Beda Budaya,</span>
+                <span className="mt-1 inline-flex items-baseline justify-center whitespace-nowrap">
+                  <span
+                    style={{ color: activeHeadlineColor }}
+                    className="inline-block transition-colors duration-500"
+                  >
+                    Tetap Asik.
+                  </span>
+                  {/* Pre-Mounted Layered Stack of 6 Apple Emojis (cap-height matched 0.64em, 0ms instant switch) */}
+                  <span
+                    aria-hidden="true"
+                    className="relative ml-2 inline-flex h-[0.64em] w-[0.64em] translate-y-[0.04em] items-center justify-center align-baseline leading-none"
+                  >
+                    {HERO_FLOATING_MASCOTS.map((item) => {
+                      const isItemActive = item.id === activeHero.id
+                      return (
+                        <motion.span
+                          key={item.id}
+                          initial={false}
+                          animate={getLayeredEmojiAnimate(
+                            isItemActive,
+                            item.emojiMotion,
+                            prefersReduced,
+                          )}
+                          transition={{
+                            duration: prefersReduced ? 0.15 : isItemActive ? 0.28 : 0.18,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className={`absolute inset-0 flex items-center justify-center ${
+                            isItemActive ? 'z-10' : 'pointer-events-none z-0'
+                          }`}
+                        >
+                          <AppleEmoji
+                            emoji={item.headlineEmoji}
+                            sizeClassName="h-full w-full"
+                            className="block"
+                          />
+                        </motion.span>
+                      )
+                    })}
+                  </span>
+                </span>
+              </motion.h1>
+
+              {/* Concise 2-Line Centered Subtitle (Light & Airy, Zero Cluttered Bold) */}
+              <motion.p
+                variants={fadeUpItem}
+                className="mx-auto mt-5 max-w-xl text-base leading-relaxed font-normal text-slate-500 sm:text-lg dark:text-slate-400"
+              >
+                Arena simulasi interaktif dan detektor kesantunan berbasis{' '}
+                <BahasaAsikTrigger className="font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
+                  BahasaAsik
+                </BahasaAsikTrigger>{' '}
+                untuk membaca nuansa komunikasi lintas budaya.
+              </motion.p>
+
+              {/* Centered CTA Buttons */}
+              <motion.div
+                variants={fadeUpItem}
+                className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
+              >
+                <Link
+                  to="/quest"
+                  className="asik-cta-shine inline-flex items-center gap-2 rounded-xl bg-[#3B5BFF] px-6 py-3.5 text-base font-semibold text-white shadow-[0_14px_30px_-8px_rgba(59,91,255,0.5)] transition hover:bg-[#2E4CE6] active:scale-[0.98]"
+                >
+                  <Gamepad2 className="h-4 w-4" />
+                  Mulai Simulasi Quest
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+
+                <a
+                  href="#live-demo"
+                  className="glass-panel glass-panel-hover inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-base font-medium text-[#1A2347] active:scale-[0.98] dark:text-[#F7FCFF]"
+                >
+                  <Play className="h-4 w-4 text-[#3B5BFF] dark:text-[#1CE3C8]" />
+                  Uji Kalimat
+                </a>
               </motion.div>
-            </div>
+
+              {/* Subtle Centered Research Telemetry Strip */}
+              <motion.div
+                variants={fadeUpItem}
+                className="allo-tnum mt-9 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-medium text-slate-500 dark:text-slate-400"
+              >
+                <span>
+                  <strong className="text-[#3B5BFF] dark:text-[#7DD3FC]">{countCodes} Kode</strong>{' '}
+                  Taksonomi Resmi
+                </span>
+                <span aria-hidden="true" className="opacity-40">•</span>
+                <span>
+                  <strong className="text-[#0B7A6C] dark:text-[#1CE3C8]">
+                    {countAcc.toFixed(1).replace('.', ',')}%
+                  </strong>{' '}
+                  Akurasi{' '}
+                  <BahasaAsikTrigger
+                    showIcon={false}
+                    className="text-xs font-medium text-slate-500 dark:text-slate-400"
+                  >
+                    BahasaAsik
+                  </BahasaAsikTrigger>
+                </span>
+                <span aria-hidden="true" className="opacity-40">•</span>
+                <span>
+                  <strong className="text-[#1A2347] dark:text-[#F3A8F2]">χ² Ready</strong>{' '}
+                  Chi-Square &amp; SPSS
+                </span>
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 
