@@ -135,7 +135,8 @@ frontend/
         ├── AsikLogo.tsx            # Logo flat-geometric ASIK! (Cobalt, Mint, Lilac Pink, Deep Navy) + public/favicon.svg
         ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (Sapa, Rama, Sindi, Cemo, Roni, Bara, Tegu, Ceci, Pantik, Sambat, Gema) + dialog reaktif via Portal viewport-aware
         ├── BahasaAsikModal.jsx     # Pop-up interaktif (Portal) penjelasan asal data riset & animasi 3 tahap cara kerja model BahasaAsik + BahasaAsikTrigger global
-        ├── QuestPersonaCard.jsx    # Kartu Persona Komunikasi bergaya Spotify Wrapped + Interactive Holographic Foil & ekspor PNG
+        ├── QuestPersonaCard.jsx    # Collectible Wrapped Card asimetris (vertical metallic spine S-curve, interactive 2D foil & ekspor PNG)
+        ├── WrappedStageBackdrop.jsx # Celebratory Multi-Color Silky Waves, halftone dots, glass bubbles & confetti backdrop untuk STEP 03 Quest
         ├── Navbar.jsx              # Navigasi global dengan <AsikLogo />, skip-link, tablet-safe & toggle tema
         ├── HeroGeometricScene.jsx  # Komposisi ubin segitiga Bauhaus + kartu simulasi chat interaktif
         ├── LiveDemoWidget.jsx      # 1 Input Bar publik yang langsung memanggil /api/demo/analyze (IndoBERTweet) + bar distribusi probabilitas Top-3, chip paralinguistik, & panel koreksi label

@@ -225,6 +225,7 @@ function HighlightTriggerText({ text, trigger, accent }) {
 export default function HeroGeometricScene({
   activeIdx: controlledIdx,
   onChangeActiveIdx,
+  layout = 'wide',
 } = {}) {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
@@ -257,8 +258,10 @@ export default function HeroGeometricScene({
 
   const active = HERO_SHOWCASE[activeIdx]
 
+  const isWide = layout === 'wide'
+
   return (
-    <div className="relative mx-auto w-full max-w-xl">
+    <div className={`relative mx-auto w-full ${isWide ? 'max-w-5xl' : 'max-w-xl'}`}>
       {/* Subtle Breathing Ambient Glow Behind Console (-z-10, soft opacity-25) */}
       <div
         aria-hidden="true"
@@ -270,12 +273,12 @@ export default function HeroGeometricScene({
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="relative overflow-hidden rounded-[26px] p-[1.5px] shadow-[0_24px_60px_-15px_rgba(26,35,71,0.14),0_8px_24px_-8px_rgba(59,91,255,0.08)] dark:shadow-[0_28px_64px_-14px_rgba(0,0,0,0.65)]"
+        className="relative overflow-hidden rounded-[26px] p-[1.5px] shadow-[0_28px_70px_-16px_rgba(26,35,71,0.18),0_10px_28px_-8px_rgba(59,91,255,0.16)] dark:shadow-[0_32px_72px_-16px_rgba(0,0,0,0.72)]"
       >
         {/* Static Crisp Hairline Base Border */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[26px] bg-[#D6E5F2] dark:bg-white/12"
+          className="pointer-events-none absolute inset-0 rounded-[26px] bg-white/80 dark:bg-white/15"
         />
 
         {/* Animated Conic Border Light Beam (8s linear infinite, adaptive color) */}
@@ -285,12 +288,16 @@ export default function HeroGeometricScene({
             style={{
               background: `conic-gradient(from 0deg, transparent 0deg, transparent 275deg, ${active.accent} 325deg, #FFFFFF 345deg, transparent 360deg)`,
             }}
-            className="asik-border-beam pointer-events-none absolute top-1/2 left-1/2 -mt-[420px] -ml-[420px] h-[840px] w-[840px]"
+            className={`asik-border-beam pointer-events-none absolute top-1/2 left-1/2 ${
+              isWide
+                ? '-mt-[650px] -ml-[650px] h-[1300px] w-[1300px]'
+                : '-mt-[420px] -ml-[420px] h-[840px] w-[840px]'
+            }`}
           />
         )}
 
         {/* FLOATING FROSTED GLASS CONSOLE BODY (100% Static, Zero 3D Transform — Anti-Blur) */}
-        <div className="relative z-10 overflow-hidden rounded-[24.5px] bg-white/85 p-4 backdrop-blur-xl sm:p-5 dark:bg-[#121936]/90">
+        <div className="relative z-10 overflow-hidden rounded-[24.5px] bg-white/90 p-4 backdrop-blur-xl sm:p-6 dark:bg-[#121936]/92">
           {/* Subtle Top Radial Tint Following Active Mascot */}
           <div
             aria-hidden="true"
@@ -337,8 +344,10 @@ export default function HeroGeometricScene({
             </span>
           </div>
 
+          {/* MAIN CONSOLE BODY: 8 Tiles + Dark Live Terminal (side-by-side on lg in wide mode) */}
+          <div className={isWide ? 'relative z-10 grid items-center gap-4 lg:grid-cols-12 lg:gap-5' : 'relative z-10'}>
           {/* 8 SLEEK ELEVATED GLASS TILES (4x2 Grid) */}
-          <div className="relative z-10 grid grid-cols-4 gap-2.5">
+          <div className={`grid grid-cols-4 gap-2.5 ${isWide ? 'lg:col-span-5' : ''}`}>
             {HERO_SHOWCASE.map((item, idx) => {
               const isActive = idx === activeIdx
               return (
@@ -426,7 +435,7 @@ export default function HeroGeometricScene({
           </div>
 
           {/* PRECISION DARK TERMINAL (IndoBERTweet • Live Preview) */}
-          <div className="relative z-10 mt-4">
+          <div className={isWide ? 'lg:col-span-7' : 'relative z-10 mt-4'}>
             <div
               style={{
                 borderColor: `${active.accent}66`,
@@ -651,6 +660,7 @@ export default function HeroGeometricScene({
                 </AnimatePresence>
               </div>
             </div>
+          </div>
           </div>
 
           {/* Micro Console Footer (Integrated Status — Zero Hanging Chips) */}
