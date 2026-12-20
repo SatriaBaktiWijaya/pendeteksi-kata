@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
+import { BahasaAsikInfoProvider } from './components/BahasaAsikModal.jsx'
 import { PageTransition } from './components/motion/MotionPrimitives.jsx'
 import LandingPage from './pages/LandingPage.jsx'
 import QuestPage from './pages/QuestPage.jsx'
@@ -74,7 +75,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <AnimatedRoutes />
+        <BahasaAsikInfoProvider>
+          <AnimatedRoutes />
+        </BahasaAsikInfoProvider>
       </AuthProvider>
     </ThemeProvider>
   )

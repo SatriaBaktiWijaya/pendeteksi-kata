@@ -46,6 +46,8 @@ backend/
 │   ├── config.py               # Pengaturan environment (.env)
 │   ├── database.py             # Koneksi SQLAlchemy & inisialisasi pragmalens.db
 │   ├── models.py               # Tabel DB: User, Project, AnalysisResultRecord, KnowledgeBase, QuestQuestion, QuestResponse, QuestRoom, QuestRoomParticipant, AuditLog
+│   ├── database.py             # Koneksi SQLAlchemy (Supabase PostgreSQL via psycopg v3 atau fallback SQLite pragmalens.db)
+│   ├── models.py               # Tabel DB: User, Project, AnalysisResultRecord, KnowledgeBase, QuestQuestion, QuestResponse, AuditLog, LabelFeedback, AutoLabelRule
 │   ├── schemas.py              # Validasi Pydantic request/response
 │   ├── security.py             # JWT HttpOnly Cookie, hashing password (bcrypt), RBAC (admin/researcher/guest)
 │   ├── limiter.py              # Rate limiting (slowapi)
@@ -55,22 +57,26 @@ backend/
 │   │   ├── batch.py            # Preview CSV/Excel, analisis batch, edit label, export CSV/Excel
 │   │   ├── quest.py            # Mulai kuis 5 ronde, submit jawaban, usul soal, Quick Count & moderasi admin
 │   │   └── quest_rooms.py      # Live Classroom Quest (Guru buat ruang + PIN 6 digit, Lobby siswa, mulai bersama, live monitoring, rekap & leaderboard kondisional)
+│   │   ├── feedback.py         # Koreksi user, review peneliti, ekspor CSV/JSONL, & CRUD aturan auto-label
+│   │   └── quest.py            # Mulai kuis 5 ronde, submit jawaban, usul soal, Quick Count & moderasi admin
 │   └── services/
 │       ├── local_ml.py         # Loader singleton IndoBERTweet (fallback IndoBERT -> TF-IDF) + detektor paralinguistik
-│       ├── analyzer.py         # Orkestrasi analisis: Verified KB Exact Match -> IndoBERTweet ML -> Highlight & Reasoning
+│       ├── analyzer.py         # Orkestrasi analisis: Auto-Label 2-Lapis -> Verified KB Exact Match -> IndoBERTweet ML -> Highlight & Reasoning
 │       ├── stats.py            # Perhitungan Chi-Square Goodness-of-Fit (SciPy)
 │       └── audit.py            # Pencatatan aktivitas keamanan/kurasi
 ├── data/                       # Data mentah riset (Excel)
 ├── ml/                         # Lab eksperimen, pembersihan data, training Colab, & evaluasi model
-├── seed_dataset.py             # Seeder kamus awal knowledge_base
+├── seed_dataset.py             # Seeder kamus awal knowledge_base (3.441 entri)
 ├── seed_quest.py               # Seeder 20 soal awal Paralinguistic Quest (10 Emoji + 10 Capslock)
+├── seed_autolabel_rules.py     # Seeder ~36 aturan awal Auto-Label 2-Lapis (Sarkasme, Ironi, & kategori rawan keliru)
 └── requirements.txt            # Daftar dependensi Python backend & ML
 ```
 
 ### Alur Inferensi Analisis (`services/analyzer.py` + `services/local_ml.py`)
-1. **Verified Exact Match:** Jika kalimat persis sama dengan entri `knowledge_base` yang sudah diverifikasi peneliti (`is_verified = True`), sistem memakai label terverifikasi tersebut (`confidence = 98%`).
-2. **IndoBERTweet Local Inference + HF Hub Fallback:** Semua kalimat lainnya diproses oleh `LocalMLEngine` dengan urutan prioritas: folder lokal `indobertweet_pragmalens/` → auto-download Hugging Face Hub (`satriaasli/pragmalens-indobertweet`, dapat diatur lewat `PRAGMALENS_HF_MODEL_ID`) → fallback lokal `indobert_pragmalens/` → fallback `pragmalens_baseline.joblib`. Thread CPU dibatasi (`OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) agar hemat memori di Windows.
-3. **Pengayaan Paralinguistik & Kualitatif:** `analyze_paralinguistics()` mendeteksi rasio Capslock, Emoji (positif/negatif/multitafsir), partikel percakapan (`sih`, `kok`, `doang`, `dong`, dll.), dan penanda mitigasi untuk menyusun *highlighted phrases* dan penjelasan (*reasoning*) bersama Top-3 probabilitas kategori.
+1. **Auto-Label 2-Lapis Terkurasi (`auto_label_rules`):** Cek aturan aktif dari peneliti & hasil review koreksi user — prioritas (1a) kecocokan kalimat penuh ter-normalisasi (`exact`, `confidence = 98%`), lalu (1b) kombinasi frasa multi-kata/sinonim (`phrase_combo`, mis. `keren banget + baru datang|telat`, `confidence = 95%`) yang aman dari *false positive* kata tunggal.
+2. **Verified Exact Match (`knowledge_base`):** Jika kalimat persis sama dengan entri `knowledge_base` yang sudah diverifikasi peneliti (`is_verified = True`), sistem memakai label terverifikasi tersebut (`confidence = 98%`).
+3. **IndoBERTweet Local Inference + HF Hub Fallback:** Semua kalimat lainnya diproses oleh `LocalMLEngine` dengan urutan prioritas: folder lokal `indobertweet_pragmalens/` → auto-download Hugging Face Hub (`satriaasli/pragmalens-indobertweet`, dapat diatur lewat `PRAGMALENS_HF_MODEL_ID`) → fallback lokal `indobert_pragmalens/` → fallback `pragmalens_baseline.joblib`. Thread CPU dibatasi (`OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) agar hemat memori di Windows.
+4. **Pengayaan Paralinguistik & Kualitatif:** `analyze_paralinguistics()` mendeteksi rasio Capslock, Emoji (positif/negatif/multitafsir), partikel percakapan (`sih`, `kok`, `doang`, `dong`, dll.), dan penanda mitigasi untuk menyusun *highlighted phrases* dan penjelasan (*reasoning*) bersama Top-3 probabilitas kategori.
 
 ### Daftar Lengkap Endpoint API
 
@@ -129,6 +135,18 @@ backend/
 ### Integrasi Dev Proxy & Keamanan
 - **Single-Origin Proxy (`frontend/vite.config.js`):** Pada mode dev lokal, Vite mem-proxy `/api`, `/health`, `/docs`, `/redoc`, dan `/openapi.json` langsung ke `http://127.0.0.1:8000` sehingga `API_BASE_URL` cukup kosong (`""`) dan cookie `HttpOnly` bekerja mulus tanpa masalah CORS.
 - **Keamanan OWASP (`app/main.py` & `app/security.py`):** JWT `HttpOnly` Cookie (`HS256`), password hashing `bcrypt`, rate limiting `slowapi`, security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`), batas upload 5 MB, anti-CSV formula injection, dan global 500 handler tanpa membocorkan stack trace.
+### Endpoint Utama
+| Method | Endpoint | Fungsi |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Cek status server, jumlah entri KB, dan model ML yang aktif |
+| `GET` | `/api/taxonomy` | Daftar resmi 11 kategori kesantunan/ketidaksopanan |
+| `POST` | `/api/demo/analyze` | Analisis 1 kalimat publik (tanpa login, rate-limit 15 req/menit) + `top_predictions` (Top-3 ML) & `paralinguistic_signals` |
+| `POST` | `/api/analyze` | Analisis 1–100 kalimat dari Dashboard |
+| `POST` | `/api/upload/preview` & `/api/analyze-batch` | Pratinjau & analisis file CSV/Excel |
+| `POST` | `/api/stats/chi-square` | Uji statistik Chi-Square Goodness-of-Fit |
+| `GET/POST` | `/api/quest/*` | Alur permainan 5 ronde, Quick Count, dan moderasi soal |
+| `POST/GET/PATCH` | `/api/feedback`, `/api/feedback/{id}/review`, `/api/feedback/export` | Kirim koreksi user, review peneliti, & ekspor dataset CSV/JSONL |
+| `GET/POST/PATCH/DELETE` | `/api/auto-label-rules` | Kelola aturan Auto-Label 2-Lapis (`exact` & `phrase_combo`) |
 
 ---
 
@@ -186,10 +204,13 @@ frontend/
         ├── QuestGameArena.jsx      # Layar penuh Game Arena ala Wayground untuk pengerjaan STEP 02 (HUD atas, kartu soal, tombol jawaban besar + shortcut 1/2/Enter, player dock bawah)
         ├── ClassroomLeaderboard.jsx # Podium Juara 1-3 & papan peringkat kelas (hanya tampil jika peserta > 1 orang)
         ├── QuestPersonaCard.jsx    # Collectible Wrapped Card asimetris (vertical metallic spine S-curve, interactive 2D hover/popOut, 2D foil & ekspor PNG html-to-image)
+        ├── GeoSquadAvatar.jsx      # 11 maskot SVG animasi Bauhaus (Sapa, Rama, Sindi, Cemo, Roni, Bara, Tegu, Ceci, Pantik, Sambat, Gema) + dialog reaktif via Portal viewport-aware
+        ├── BahasaAsikModal.jsx     # Pop-up interaktif (Portal) penjelasan asal data riset & animasi 3 tahap cara kerja model BahasaAsik + BahasaAsikTrigger global
+        ├── QuestPersonaCard.jsx    # Collectible Wrapped Card asimetris (vertical metallic spine S-curve, interactive 2D foil & ekspor PNG)
         ├── WrappedStageBackdrop.jsx # Celebratory Multi-Color Silky Waves, halftone dots, glass bubbles & confetti backdrop untuk STEP 03 Quest
         ├── Navbar.jsx              # Navigasi global dengan <AsikLogo />, skip-link, tablet-safe & toggle tema
         ├── HeroGeometricScene.jsx  # Komposisi ubin segitiga Bauhaus + kartu simulasi chat interaktif
-        ├── LiveDemoWidget.jsx      # 1 Input Bar publik yang langsung memanggil /api/demo/analyze (IndoBERTweet)
+        ├── LiveDemoWidget.jsx      # 1 Input Bar publik yang langsung memanggil /api/demo/analyze (IndoBERTweet) + bar distribusi probabilitas Top-3, chip paralinguistik, & panel koreksi label
         ├── BentoShowcase.jsx       # Ringkasan kapabilitas riset, Chi-Square, Quest, dan audit keamanan
         ├── TaxonomyExplorer.jsx    # Eksplorasi interaktif 11 kategori kesantunan
         ├── motion/                 # Primitif animasi (AmbientMotion, MotionPrimitives, SaasPrimitives)

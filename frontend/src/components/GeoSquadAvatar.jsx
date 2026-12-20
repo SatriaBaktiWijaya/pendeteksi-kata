@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import {
   CharacterLimbs,
@@ -1091,6 +1092,7 @@ export default function GeoSquadAvatar({
   const clipId = useId()
   const teguSheenClipId = useId()
   const containerRef = useRef(null)
+  const bubbleRef = useRef(null)
   const pokeTimeoutRef = useRef(null)
 
   const px = typeof size === 'number' ? size : SIZE_MAP[size] || SIZE_MAP.md
@@ -1101,6 +1103,7 @@ export default function GeoSquadAvatar({
   const [isPoked, setIsPoked] = useState(false)
   const [pokeCount, setPokeCount] = useState(0)
   const [pokeBubbleText, setPokeBubbleText] = useState(null)
+  const [bubblePos, setBubblePos] = useState(null)
 
   const reaction = categoryCode != null ? getGeoReactionForCode(categoryCode) : null
   const resolvedCharId = character || reaction?.characterId || 'rama'
@@ -1175,7 +1178,7 @@ export default function GeoSquadAvatar({
     pokeTimeoutRef.current = setTimeout(() => {
       setIsPoked(false)
       setPokeBubbleText(null)
-    }, 1700)
+    }, 2400)
   }
 
   const innerBg = isDark ? member.darkBg : member.lightBg
@@ -1231,26 +1234,104 @@ export default function GeoSquadAvatar({
   const activeBubble = pokeBubbleText || speechBubble || null
   const WrapperTag = isClickable ? motion.button : motion.div
 
+  useLayoutEffect(() => {
+    if (!activeBubble || typeof window === 'undefined') {
+      return undefined
+    }
+
+    const updatePosition = () => {
+      const anchor = containerRef.current
+      const bubble = bubbleRef.current
+      if (!anchor || !bubble) return
+
+      const anchorRect = anchor.getBoundingClientRect()
+      const bubbleRect = bubble.getBoundingClientRect()
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const margin = 12
+      const gap = 10
+
+      const bubbleW = bubbleRect.width || 180
+      const bubbleH = bubbleRect.height || 34
+      const anchorCenterX = anchorRect.left + anchorRect.width / 2
+
+      // Clamp horizontally inside viewport so bubble never clips on card/screen edges
+      const rawLeft = anchorCenterX - bubbleW / 2
+      const clampedLeft = Math.max(margin, Math.min(vw - bubbleW - margin, rawLeft))
+      const arrowLeft = Math.max(14, Math.min(bubbleW - 14, anchorCenterX - clampedLeft))
+
+      // Prefer above avatar; flip below if too close to top of viewport (e.g., navbar)
+      const topCandidate = anchorRect.top - bubbleH - gap
+      const bottomCandidate = anchorRect.bottom + gap
+      const placement = topCandidate < 68 && bottomCandidate + bubbleH < vh - margin ? 'bottom' : 'top'
+      const top = placement === 'top' ? Math.max(margin, topCandidate) : bottomCandidate
+
+      setBubblePos({ top, left: clampedLeft, arrowLeft, placement })
+    }
+
+    updatePosition()
+    window.addEventListener('scroll', updatePosition, { capture: true, passive: true })
+    window.addEventListener('resize', updatePosition, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', updatePosition, { capture: true })
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [activeBubble])
+
+  const portalBubble =
+    typeof document !== 'undefined'
+      ? createPortal(
+          <AnimatePresence>
+            {activeBubble && (
+              <motion.div
+                ref={bubbleRef}
+                key={activeBubble}
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: bubblePos?.placement === 'bottom' ? -6 : 6, scale: 0.94 }
+                }
+                animate={{ opacity: bubblePos ? 1 : 0, y: 0, scale: 1 }}
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: bubblePos?.placement === 'bottom' ? -4 : 4, scale: 0.95 }
+                }
+                transition={{ duration: 0.2, ease: EASE_OUT_UI }}
+                style={{
+                  position: 'fixed',
+                  top: bubblePos ? bubblePos.top : -9999,
+                  left: bubblePos ? bubblePos.left : -9999,
+                  zIndex: 9999,
+                }}
+                className="pointer-events-none max-w-[min(260px,calc(100vw-24px))] rounded-xl border border-[#CBD5E1] bg-white px-3 py-1.5 text-center text-xs leading-snug font-bold text-[#1A2347] shadow-[0_10px_28px_-6px_rgba(26,35,71,0.24)] dark:border-white/20 dark:bg-[#161F42] dark:text-[#F7FCFF] dark:shadow-[0_12px_30px_-6px_rgba(0,0,0,0.6)]"
+              >
+                {activeBubble}
+                {bubblePos && (
+                  <span
+                    aria-hidden="true"
+                    style={{ left: bubblePos.arrowLeft }}
+                    className={`absolute h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-[#CBD5E1] bg-white dark:border-white/20 dark:bg-[#161F42] ${
+                      bubblePos.placement === 'bottom'
+                        ? '-top-1.5 border-t border-l'
+                        : '-bottom-1.5 border-r border-b'
+                    }`}
+                  />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )
+      : null
+
   return (
     <div
       ref={containerRef}
       style={{ width: px, height: px }}
       className={`relative inline-flex shrink-0 items-center justify-center select-none ${className}`}
     >
-      <AnimatePresence>
-        {activeBubble && (
-          <motion.div
-            key={activeBubble}
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.94 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_UI }}
-            className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-xl border border-[#D6E5F2] bg-white px-2.5 py-1 text-xs font-bold text-[#1A2347] shadow-md dark:border-white/20 dark:bg-[#1C254A] dark:text-[#F7FCFF]"
-          >
-            {activeBubble}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {portalBubble}
 
       <WrapperTag
         type={isClickable ? 'button' : undefined}

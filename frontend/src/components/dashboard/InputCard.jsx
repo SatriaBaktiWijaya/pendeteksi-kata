@@ -283,7 +283,7 @@ export default function InputCard({
 
           {loading && (
             <div className="mt-4">
-              <AiScanningOverlay label="Menganalisis korpus dengan model lokal IndoBERTweet..." />
+              <AiScanningOverlay label="Menganalisis korpus dengan model lokal BahasaAsik..." />
             </div>
           )}
 
@@ -482,7 +482,7 @@ export default function InputCard({
                       className="flex items-center gap-2.5 rounded-xl border border-[#3B5BFF]/30 bg-[#3B5BFF]/10 px-4 py-3 text-xs font-semibold text-[#3B5BFF] dark:border-[#1CE3C8]/30 dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]"
                     >
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Mengunggah &amp; menganalisis seluruh baris dengan IndoBERTweet...</span>
+                      <span>Mengunggah &amp; menganalisis seluruh baris dengan BahasaAsik...</span>
                     </div>
                   )}
                   {!batchLoading && batchProgress === 100 && (

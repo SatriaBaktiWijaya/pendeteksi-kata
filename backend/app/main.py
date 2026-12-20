@@ -94,6 +94,7 @@ app.include_router(auth.router)
 app.include_router(quest.router)
 app.include_router(quest_rooms.router)
 app.include_router(batch.router)
+app.include_router(feedback.router)
 
 
 @app.get("/", tags=["Health"])

@@ -28,6 +28,7 @@ from app.services.analyzer import (
     AnalyzerConfigError,
     AnalyzerServiceError,
     HybridPragmaLensAnalyzer,
+    invalidate_analyzer_cache,
 )
 from app.services.audit import record_audit_log
 from app.services.stats import compute_chi_square
@@ -458,6 +459,7 @@ def patch_knowledge_base_item(
         entry.keyword_or_pattern = normalized
 
     db.commit()
+    invalidate_analyzer_cache()
     db.refresh(entry)
 
     record_audit_log(

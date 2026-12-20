@@ -3,6 +3,7 @@ uvicorn
 pydantic
 python-dotenv
 sqlalchemy
+psycopg[binary]
 pandas
 openpyxl
 scipy

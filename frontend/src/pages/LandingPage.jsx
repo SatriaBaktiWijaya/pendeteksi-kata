@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Gamepad2, Play } from 'lucide-react'
 import AsikLogo from '../components/AsikLogo.tsx'
 import Navbar from '../components/Navbar.jsx'
 import GeoSquadAvatar from '../components/GeoSquadAvatar.jsx'
+import { BahasaAsikTrigger } from '../components/BahasaAsikModal.jsx'
 import AppleEmoji, { preloadAppleEmojis } from '../components/AppleEmoji.jsx'
 import LiveDemoWidget from '../components/LiveDemoWidget.jsx'
 import BentoShowcase from '../components/BentoShowcase.jsx'
@@ -610,8 +611,11 @@ export default function LandingPage() {
                 variants={fadeUpItem}
                 className="mx-auto mt-5 max-w-xl text-base leading-relaxed font-normal text-slate-500 sm:text-lg dark:text-slate-400"
               >
-                Arena simulasi interaktif dan detektor kesantunan berbasis IndoBERTweet untuk
-                membaca nuansa komunikasi lintas budaya.
+                Arena simulasi interaktif dan detektor kesantunan berbasis{' '}
+                <BahasaAsikTrigger className="font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
+                  BahasaAsik
+                </BahasaAsikTrigger>{' '}
+                untuk membaca nuansa komunikasi lintas budaya.
               </motion.p>
 
               {/* Centered CTA Buttons */}
@@ -651,7 +655,13 @@ export default function LandingPage() {
                   <strong className="text-[#0B7A6C] dark:text-[#1CE3C8]">
                     {countAcc.toFixed(1).replace('.', ',')}%
                   </strong>{' '}
-                  Akurasi IndoBERTweet
+                  Akurasi{' '}
+                  <BahasaAsikTrigger
+                    showIcon={false}
+                    className="text-xs font-medium text-slate-500 dark:text-slate-400"
+                  >
+                    BahasaAsik
+                  </BahasaAsikTrigger>
                 </span>
                 <span aria-hidden="true" className="opacity-40">•</span>
                 <span>

@@ -18,7 +18,9 @@ CategoryNameType = Literal[
     "Keluhan/emosional",
     "Bahasa berulang",
 ]
-DetectionSourceType = Literal["dataset", "ai_learned"]
+DetectionSourceType = Literal["dataset", "ai_learned", "auto_label"]
+FeedbackStatusType = Literal["pending", "approved", "rejected"]
+AutoLabelRuleType = Literal["exact", "phrase_combo"]
 QuestCategoryType = Literal["emoji", "capslock"]
 QuestStatusType = Literal["approved", "pending", "rejected"]
 QuestChoiceType = Literal["Sopan", "Tidak Sopan"]
@@ -77,6 +79,20 @@ class DemoAnalyzeRequest(BaseModel):
         return stripped
 
 
+class TopPredictionItem(BaseModel):
+    category_code: int = Field(..., ge=1, le=11)
+    category_name: CategoryNameType
+    main_category: MainCategoryType
+    probability: float = Field(..., ge=0.0, le=100.0)
+
+
+class TopPredictionItem(BaseModel):
+    category_code: int = Field(..., ge=1, le=11)
+    category_name: CategoryNameType
+    main_category: MainCategoryType
+    probability: float = Field(..., ge=0.0, le=100.0)
+
+
 class AnalysisResult(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -132,6 +148,14 @@ class AnalysisResult(BaseModel):
     researcher_note: str | None = Field(
         default=None,
         description="Catatan validasi peneliti (opsional).",
+    )
+    top_predictions: list[TopPredictionItem] = Field(
+        default_factory=list,
+        description="Distribusi probabilitas Top-3 kategori dari model ML (jika dianalisis oleh model lokal).",
+    )
+    paralinguistic_signals: list[str] = Field(
+        default_factory=list,
+        description="Tag singkat sinyal paralinguistik terdeteksi (Capslock, Emoji, Partikel, Mitigasi).",
     )
 
 
