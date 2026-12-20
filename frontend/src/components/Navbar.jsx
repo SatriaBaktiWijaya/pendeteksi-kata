@@ -7,7 +7,8 @@ import { ThemeToggleButton } from './motion/MotionPrimitives.jsx'
 const navItems = [
   { label: 'Live Demo', href: '/#live-demo' },
   { label: 'Arsitektur', href: '/#pilar' },
-  { label: '11 Kategori', href: '/#taksonomi' },
+  { label: 'Gabung PIN', to: '/join' },
+  { label: 'Host Guru', to: '/guru/game' },
   { label: 'Masuk', to: '/login' },
 ]
 

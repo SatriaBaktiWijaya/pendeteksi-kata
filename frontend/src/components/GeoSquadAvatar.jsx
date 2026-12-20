@@ -1,6 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
+import {
+  CharacterLimbs,
+  CosmeticAura,
+  CosmeticEyewear,
+  CosmeticHeadgear,
+  CosmeticOutfit,
+} from './AvatarCosmeticLayers.jsx'
+import { hasActiveCosmetics } from '../data/avatarCosmetics.js'
 
 /**
  * Geo-Squad — 11 Interactive Flat-Geometric Bauhaus SVG Mascots for ASIK!
@@ -1039,6 +1047,30 @@ function CharacterHoverMicroEffects({ characterId, color, isDark }) {
   }
 }
 
+export function GeoSquadHeadSvg({ character = 'sapa', mood, reduceMotion = false }) {
+  const member = GEO_SQUAD_MAP[character] || GEO_SQUAD_MAP.sapa
+  const resolvedMood = mood || member.defaultMood
+  return (
+    <g>
+      <CharacterBody
+        characterId={member.id}
+        color={member.bodyColor}
+        cheekColor={member.cheekColor}
+        popOutActive
+      />
+      <CharacterFace
+        mood={resolvedMood}
+        member={member}
+        reduceMotion={reduceMotion}
+        pupilX={0}
+        pupilY={0}
+        isPoked={false}
+        popOutActive={false}
+      />
+    </g>
+  )
+}
+
 export default function GeoSquadAvatar({
   character,
   categoryCode,
@@ -1050,6 +1082,8 @@ export default function GeoSquadAvatar({
   clickable,
   popOutMode = false,
   popOutActive = false,
+  showLimbs = false,
+  cosmetics = null,
   speechBubble,
   className = '',
   title,
@@ -1064,6 +1098,7 @@ export default function GeoSquadAvatar({
   const px = typeof size === 'number' ? size : SIZE_MAP[size] || SIZE_MAP.md
   const isInteractive = interactive ?? px >= 64
   const isClickable = clickable ?? isInteractive
+  const isFullBody = Boolean(showLimbs || hasActiveCosmetics(cosmetics))
 
   const [isPoked, setIsPoked] = useState(false)
   const [pokeCount, setPokeCount] = useState(0)
@@ -1343,8 +1378,12 @@ export default function GeoSquadAvatar({
             </clipPath>
           </defs>
 
-          {/* LAYER 0 (z-0): Fixed Portal Circle, Ambient Glow & Echo Ripple BEHIND Mascot */}
+          {/* LAYER 0 (z-0): Cosmetic Aura + Fixed Portal Circle, Ambient Glow & Echo Ripple BEHIND Mascot */}
           <g className="z-0">
+            {cosmetics?.aura && cosmetics.aura !== 'aura_none' && (
+              <CosmeticAura auraId={cosmetics.aura} reduceMotion={prefersReducedMotion} />
+            )}
+
             {popOutMode && popOutActive && member.id === 'ulang' && !prefersReducedMotion && (
               <>
                 <circle cx="60" cy="60" r="56" stroke="#EC4899" strokeWidth="2.4" fill="none" className="asik-fx-ripple" />
@@ -1402,8 +1441,8 @@ export default function GeoSquadAvatar({
             />
           )}
 
-          {/* LAYER 1 (z-20): True Pop-Out Mascot Body (UNCLIPPED on hover so Cemo, Bara, Ceci, Gema emerge 100% intact!) */}
-          <g clipPath={popOutMode && popOutActive ? undefined : `url(#${clipId})`}>
+          {/* LAYER 1 (z-20): True Pop-Out & Full-Body Chibi Bauhaus Mascot (UNCLIPPED when full-body or hovered) */}
+          <g clipPath={isFullBody || (popOutMode && popOutActive) ? undefined : `url(#${clipId})`}>
             <g
               className={
                 popOutMode
@@ -1422,32 +1461,55 @@ export default function GeoSquadAvatar({
                     animate={popOutMode && popOutActive ? { scaleX: 1, scaleY: 1, y: 0, rotate: 0 } : getBodyMotion()}
                     transition={getBodyTransition()}
                   >
-                    <CharacterBody
-                      characterId={member.id}
-                      color={member.bodyColor}
-                      cheekColor={member.cheekColor}
-                      popOutActive={popOutMode && popOutActive}
-                    />
-                    {/* Tegu's diagonal metallic sheen clipped strictly inside Tegu's square body */}
-                    {popOutMode && popOutActive && member.id === 'tegur' && !prefersReducedMotion && (
-                      <g clipPath={`url(#${teguSheenClipId})`} className="pointer-events-none">
-                        <path
-                          d="M 48 28 L 64 28 L 48 112 L 32 112 Z"
-                          fill="#FFFFFF"
-                          fillOpacity="0.48"
-                          className="asik-fx-sheen"
+                    <g transform={isFullBody ? 'translate(60 58) scale(0.84) translate(-60 -62)' : undefined}>
+                      {isFullBody && (
+                        <CharacterLimbs
+                          mood={resolvedMood}
+                          bodyColor={member.bodyColor}
+                          shoesId={cosmetics?.footwear || cosmetics?.shoes || 'shoe_none'}
+                          isPoked={isPoked}
+                          popOutActive={popOutMode && popOutActive}
+                          reduceMotion={prefersReducedMotion}
                         />
-                      </g>
-                    )}
-                    <CharacterFace
-                      mood={resolvedMood}
-                      member={member}
-                      reduceMotion={prefersReducedMotion}
-                      pupilX={pupilX}
-                      pupilY={pupilY}
-                      isPoked={isPoked}
-                      popOutActive={popOutMode && popOutActive}
-                    />
+                      )}
+                      <CharacterBody
+                        characterId={member.id}
+                        color={member.bodyColor}
+                        cheekColor={member.cheekColor}
+                        popOutActive={isFullBody || (popOutMode && popOutActive)}
+                      />
+                      {/* Tegu's diagonal metallic sheen clipped strictly inside Tegu's square body */}
+                      {popOutMode && popOutActive && member.id === 'tegur' && !prefersReducedMotion && (
+                        <g clipPath={`url(#${teguSheenClipId})`} className="pointer-events-none">
+                          <path
+                            d="M 48 28 L 64 28 L 48 112 L 32 112 Z"
+                            fill="#FFFFFF"
+                            fillOpacity="0.48"
+                            className="asik-fx-sheen"
+                          />
+                        </g>
+                      )}
+                      {(cosmetics?.topwear || cosmetics?.outfit) &&
+                        cosmetics?.topwear !== 'top_none' &&
+                        cosmetics?.outfit !== 'outfit_none' && (
+                          <CosmeticOutfit outfitId={cosmetics.topwear || cosmetics.outfit} />
+                        )}
+                      <CharacterFace
+                        mood={resolvedMood}
+                        member={member}
+                        reduceMotion={prefersReducedMotion}
+                        pupilX={pupilX}
+                        pupilY={pupilY}
+                        isPoked={isPoked}
+                        popOutActive={popOutMode && popOutActive}
+                      />
+                      {cosmetics?.eyewear && cosmetics.eyewear !== 'eye_none' && (
+                        <CosmeticEyewear eyewearId={cosmetics.eyewear} />
+                      )}
+                      {cosmetics?.headgear && cosmetics.headgear !== 'head_none' && (
+                        <CosmeticHeadgear headgearId={cosmetics.headgear} />
+                      )}
+                    </g>
                   </motion.g>
                 </motion.g>
               </g>

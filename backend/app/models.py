@@ -170,52 +170,72 @@ class AuditLog(Base):
     )
 
 
-class LabelFeedback(Base):
-    __tablename__ = "label_feedbacks"
+class QuestRoom(Base):
+    __tablename__ = "quest_rooms"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    original_text: Mapped[str] = mapped_column(Text, nullable=False)
-    normalized_text: Mapped[str] = mapped_column(Text, nullable=False, index=True)
-    model_category_code: Mapped[int] = mapped_column(Integer, nullable=False)
-    model_category_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    model_confidence: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    model_engine: Mapped[str] = mapped_column(String(64), nullable=False, default="IndoBERTweet")
-    user_category_code: Mapped[int] = mapped_column(Integer, nullable=False)
-    user_category_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    user_note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    suggested_pattern: Mapped[str | None] = mapped_column(Text, nullable=True)
-    source_page: Mapped[str] = mapped_column(String(32), nullable=False, default="live_demo")
-    submitted_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
-    final_category_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    final_category_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    reviewed_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pin: Mapped[str] = mapped_column(String(8), nullable=False, unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    category: Mapped[str] = mapped_column(String(20), nullable=False, default="mixed")  # "emoji" | "capslock" | "mixed"
+    question_count: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="waiting",
+        index=True,
+    )  # "waiting" | "active" | "finished"
+    host_user_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    host_name: Mapped[str] = mapped_column(String(150), nullable=False, default="Guru")
+    question_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    participants: Mapped[list["QuestRoomParticipant"]] = relationship(
+        "QuestRoomParticipant",
+        back_populates="room",
+        cascade="all, delete-orphan",
+    )
+
+
+class QuestRoomParticipant(Base):
+    __tablename__ = "quest_room_participants"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    room_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("quest_rooms.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
-        default=lambda: datetime.now(timezone.utc),
     )
-
-
-class AutoLabelRule(Base):
-    __tablename__ = "auto_label_rules"
-    __table_args__ = (UniqueConstraint("rule_type", "pattern", name="uq_auto_label_rules_type_pattern"),)
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    rule_type: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # "exact" | "phrase_combo"
-    pattern: Mapped[str] = mapped_column(Text, nullable=False)
-    category_code: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    main_category: Mapped[str] = mapped_column(String(50), nullable=False)
-    category_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    source: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
-    hit_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    created_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
+    player_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    character_id: Mapped[str] = mapped_column(String(30), nullable=False, default="sapa")
+    cosmetics_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    current_question_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    answered_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    aligned_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="waiting",
+    )  # "waiting" | "playing" | "finished"
+    answers_json: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+    joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    room: Mapped[QuestRoom] = relationship("QuestRoom", back_populates="participants")

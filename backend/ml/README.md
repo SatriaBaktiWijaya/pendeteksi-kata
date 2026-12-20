@@ -1,6 +1,6 @@
-# PragmaLens ML Lab (`backend/ml/`)
+# ASIK! ML Lab (`backend/ml/`)
 
-Folder eksperimen, pembersihan dataset, pelatihan, dan evaluasi model Machine Learning lokal agar **PragmaLens** dapat mengklasifikasikan 11 kategori kesantunan bahasa **tanpa bergantung pada Gemini API**.
+Folder eksperimen, pembersihan dataset, pelatihan, dan evaluasi model Machine Learning lokal agar **ASIK!** dapat mengklasifikasikan 11 kategori kesantunan bahasa **tanpa bergantung pada Gemini API**.
 
 ---
 
@@ -45,7 +45,13 @@ Pada mesin baru, Anda **tidak wajib** mengekstrak zip secara manual:
 
 ## Uji Cepat di Terminal
 
+```bash
+# Linux / macOS
+cd backend && .venv/bin/python ml/06_compare_models.py --model indobertweet
+```
+
 ```powershell
+# Windows (PowerShell)
 cd backend
 python ml/06_compare_models.py --model indobertweet
 ```

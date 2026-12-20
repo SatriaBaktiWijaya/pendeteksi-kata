@@ -34,6 +34,7 @@ export default function QuestPersonaCard({
   newlyUnlockedCodes = [],
   totalUnlockedCount = 11,
   batchCode = 'BEBAS',
+  cosmetics = null,
   isDark = false,
   onPlayAgainRandomized,
 }) {

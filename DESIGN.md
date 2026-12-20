@@ -80,4 +80,17 @@ ASIK! menggunakan **11 maskot unik, satu untuk setiap kategori resmi** (`fronten
 | 10 | **Sambat** | Tetesan — Violet `#A855F7` | `sad`: air mata jatuh |
 | 11 | **Gema** | Blob tiga bukit — Pink `#EC4899` | `dizzy`: mata spiral berputar |
 
-- **Dua Mode Penggunaan:** Otomatis mengikuti `categoryCode` 1–11 (`HeroGeometricScene`, `LiveDemoWidget`, `TaxonomyExplorer`, `ResultCard`) atau mengunci maskot pilihan pemain di `QuestPage` Step 1 sementara ekspresi wajahnya berubah dinamis sepanjang 5 ronde.
+- **Hybrid Full-Body Geo-Squad & Studio Shop:** Pada tampilan potret awal (Hero, Lobby koleksi 11 maskot, Kartu Wrapped `STEP 03`), 11 maskot **Geo-Squad** (`GeoSquadAvatar.jsx`) tampil bersih dalam siluet Bauhaus ikonik lengkap dengan animasi hover `popOutMode`/`popOutActive`. Saat masuk ke mode *full-body* (**`GeoSquadFullBody.jsx`** di **Geo-Squad Shop Studio** & **5 Ronde `STEP 02`**), kepala & wajah asli Geo-Squad dipadukan dengan **badan 2.5D humanoid berwarna sesuai warna khas masing-masing maskot** (misal Bara = badan merah, Gema = pink, Sapa = mint) sehingga seluruh **6 kategori kosmetik** (*Aura, Baju & Jas berlengan penuh, Celana & Rok, Kepala, Kacamata, Sepatu chunky*) menempel utuh dan proporsional.
+
+---
+
+## 6. Komponen Visual Khas & Guardrail Anti-Blur Firefox
+
+- **Hero Section (`LandingPage.jsx`):**
+  - **Multi-Color Geo-Squad Spectrum Mesh:** 6 orb spektrum 11 maskot disusun melengkung lembut (**U-Shape / Soft Arch**) dengan *elliptical radial sanctuary* di tengah-atas agar Headline, Subjudul, CTA, dan baris stat `11 Kode • 84,7% • χ² Ready` selalu kontras tinggi di zoom 100%–120% (Light & Dark Mode), plus *seamless bottom fade-out* ke pita *marquee*.
+  - **Top Pill Badge Dinamis:** 3 mini-avatar bertumpuk (`-space-x-1.5`) tersinkron otomatis ke `activeHeroIdx` (Slot 1 `z-30` maskot aktif dengan *accent ring*, Slot 2 `z-20` `+1`, Slot 3 `z-10` `+2`) menggunakan transisi 2D cepat tanpa *layout shift*.
+- **STEP 03 Collectible Wrapped Card (`QuestPersonaCard.jsx`) & Celebratory Stage (`WrappedStageBackdrop.jsx`):**
+  - **Kartu Asimetris (`max-w-[396px]`):** Sudut kiri-atas melengkung besar (`rounded-tl-[116px]`) + 3 sudut `rounded-3xl`, terbagi menjadi 78% *main body* (gradasi radial warna maskot dominan `primary`/`deep`, avatar lingkaran putih interaktif 2D + `popOutActive`, judul persona bold, statistik 3 kolom `AKURASI` / `STREAK` / `TERBUKA`, mini-pill maskot baru terbuka) dan 22% *vertical brushed-silver metallic spine* berbatas **S-curve SVG murni** dengan teks vertikal `writing-mode: vertical-rl` (`2026 WRAPPED`, `PERSONA KOMUNIKASIMU`, kode batch).
+  - **Ekspor PNG (`html-to-image`):** Seluruh elemen dekoratif hover/foil diberi `data-export-ignore="true"` dan state hover di-reset otomatis saat `Simpan Kartu (PNG)` dipicu.
+  - **Backdrop Stage (`WrappedStageBackdrop.jsx`):** Layer penuh `fixed inset-0 z-0` dengan palet harmonis 3-warna adaptif per maskot (`01`–`11`), 3 pita gelombang sutra SVG transparan + *halftone dot grid*, 7 gelembung kaca (*glass bubbles*), 12 confetti mini, dan 6 *4-point sparkles* (mematuhi `prefers-reduced-motion`).
+- **Guardrail Anti-Blur Firefox:** **DILARANG** memakai CSS 3D transform (`perspective`, `rotateX`, `rotateY`) pada kartu, gelombang SVG, maupun mesh Hero agar seluruh teks dan vektor tetap 100% tajam di Firefox.

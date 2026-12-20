@@ -8,6 +8,8 @@ import LandingPage from './pages/LandingPage.jsx'
 import QuestPage from './pages/QuestPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import TeacherGameHostPage from './pages/TeacherGameHostPage.jsx'
+import StudentJoinGamePage from './pages/StudentJoinGamePage.jsx'
 
 function AnimatedRoutes() {
   const location = useLocation()
@@ -28,6 +30,22 @@ function AnimatedRoutes() {
           element={
             <PageTransition>
               <QuestPage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/join"
+          element={
+            <PageTransition>
+              <StudentJoinGamePage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/guru/game"
+          element={
+            <PageTransition>
+              <TeacherGameHostPage />
             </PageTransition>
           }
         />

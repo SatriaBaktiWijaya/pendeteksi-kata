@@ -173,7 +173,17 @@ export default function DashboardSidebar({
           </>
         )}
 
-        <div className="mt-2">
+        <div className="mt-2 space-y-1">
+          {!isGuest && (
+            <Link
+              to="/guru/game"
+              onClick={() => onCloseMobile?.()}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-[#3B5BFF]/30 bg-[#3B5BFF]/10 px-3 py-2 text-left text-xs font-bold text-[#3B5BFF] transition hover:bg-[#3B5BFF]/15 dark:border-[#1CE3C8]/35 dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]"
+            >
+              <Gamepad2 className="h-4 w-4 shrink-0" />
+              <span>Buat Game Kelas (Guru)</span>
+            </Link>
+          )}
           <Link
             to="/quest"
             className="flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-1.5 text-left text-xs font-semibold text-[#4B587C] transition hover:bg-[#EEF6FB] hover:text-[#3B5BFF] dark:text-[#B8C5E6] dark:hover:bg-[#1C254A] dark:hover:text-[#1CE3C8]"

@@ -1,8 +1,8 @@
 ---
-description: Aturan wajib bagi AI Agent di repositori PragmaLens untuk menjaga dokumentasi Markdown dan file dependensi tetap sinkron setelah setiap perubahan.
+description: Aturan wajib bagi AI Agent di repositori ASIK! untuk menjaga dokumentasi Markdown dan file dependensi tetap sinkron setelah setiap perubahan.
 ---
 
-# Aturan Kerja AI Agent — PragmaLens (Telkom University)
+# Aturan Kerja AI Agent — ASIK! (Telkom University)
 
 Setiap kali AI Agent selesai mengerjakan fitur, perbaikan bug, perubahan model ML, atau refactor di repositori ini, agent **WAJIB** menjalankan daftar periksa berikut sebelum mengakhiri tugas atau melakukan commit:
 
