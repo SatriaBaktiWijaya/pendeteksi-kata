@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BarChart3,
   Clock,
+  Coins,
   Compass,
   Flame,
   FlaskConical,
@@ -21,6 +22,7 @@ import {
   RotateCcw,
   Send,
   Smile,
+  Sparkles,
   Target,
   ThumbsDown,
   ThumbsUp,
@@ -28,7 +30,17 @@ import {
   UserCheck,
 } from 'lucide-react'
 import AsikLogo from '../components/AsikLogo.tsx'
+import AvatarWardrobeModal from '../components/AvatarWardrobeModal.jsx'
+import QuestGameArena from '../components/QuestGameArena.jsx'
 import WrappedStageBackdrop from '../components/WrappedStageBackdrop.jsx'
+import {
+  DEFAULT_EQUIPPED,
+  awardQuestCoins,
+  buyAndEquipCosmetic,
+  loadGamificationState,
+  saveGamificationState,
+  shuffleOwnedCosmetics,
+} from '../data/avatarCosmetics.js'
 import GeoSquadAvatar, {
   GEO_SQUAD_BY_CODE,
   GEO_SQUAD_MAP,
@@ -78,6 +90,40 @@ export default function QuestPage() {
 
   const [currentStreak, setCurrentStreak] = useState(0)
   const [maxStreak, setMaxStreak] = useState(0)
+
+  const [gamificationState, setGamificationState] = useState(() => loadGamificationState())
+  const [wardrobeOpen, setWardrobeOpen] = useState(false)
+  const [sessionCoinReward, setSessionCoinReward] = useState(null)
+
+  const handleBuyOrEquip = (itemId) => {
+    const result = buyAndEquipCosmetic(gamificationState, itemId)
+    if (result.ok) setGamificationState(result.state)
+    return result
+  }
+
+  const handleShuffleCosmetics = () => {
+    setGamificationState((prev) => shuffleOwnedCosmetics(prev))
+  }
+
+  const handleResetCosmetics = () => {
+    setGamificationState((prev) => {
+      const next = { ...prev, equipped: { ...DEFAULT_EQUIPPED } }
+      saveGamificationState(next)
+      return next
+    })
+  }
+
+  const grantSessionCoins = () => {
+    const correctNow = sessionTelemetry.filter((t) => t.is_correct).length
+    const { nextState, reward } = awardQuestCoins(gamificationState, {
+      correctCount: correctNow,
+      maxStreak,
+      newlyUnlockedCount: newlyUnlockedThisSession.length,
+      completedSession: true,
+    })
+    setGamificationState(nextState)
+    setSessionCoinReward(reward)
+  }
 
   const [selectedAvatarId, setSelectedAvatarId] = useState(() => {
     try {
@@ -443,6 +489,7 @@ export default function QuestPage() {
           telemetry: t,
         })),
       })
+      grantSessionCoins()
       setStep(3)
       return
     }
@@ -479,6 +526,7 @@ export default function QuestPage() {
           telemetry: sessionTelemetry[idx] || null,
         })),
       })
+      grantSessionCoins()
       setStep(3)
     } catch (err) {
       setError(err.message || 'Terjadi kesalahan saat mengirim jawaban.')
@@ -581,6 +629,44 @@ export default function QuestPage() {
             : 'calm'
 
   const previewAvatar = GEO_SQUAD_MAP[hoveredAvatarId] || activeAvatar
+
+  // Fullscreen dedicated Wayground-style Game Arena during STEP 02 (no Navbar/Footer overlap!)
+  if (step === 2 && activeQuestion) {
+    return (
+      <QuestGameArena
+        selectedArena={selectedArena}
+        sessionMode={sessionMode}
+        effectiveBatchCode={effectiveBatchCode}
+        activeQuestion={activeQuestion}
+        currentRound={currentRound}
+        totalRounds={totalRounds}
+        progressPercent={progressPercent}
+        currentStreak={currentStreak}
+        coins={gamificationState.coins}
+        activeAvatar={activeAvatar}
+        currentRoundMood={currentRoundMood}
+        equippedCosmetics={gamificationState.equipped}
+        inputMode={inputMode}
+        setInputMode={setInputMode}
+        selectedPerception={selectedPerception}
+        setHoveredChoice={setHoveredChoice}
+        handleSelectPerception={handleSelectPerception}
+        selectedReplyOption={selectedReplyOption}
+        handleSelectReplyOption={handleSelectReplyOption}
+        freeTextReply={freeTextReply}
+        setFreeTextReply={setFreeTextReply}
+        rationaleNote={rationaleNote}
+        setRationaleNote={setRationaleNote}
+        evaluatingRound={evaluatingRound}
+        handleSubmitRound={handleSubmitRound}
+        roundFeedback={roundFeedback}
+        loading={loading}
+        handleNextRound={handleNextRound}
+        handleExitToLobby={handlePlayAgain}
+        prefersReducedMotion={prefersReducedMotion}
+      />
+    )
+  }
 
   return (
     <div className="bg-micro-grid relative flex min-h-screen flex-col overflow-x-clip text-[#1A2347] dark:text-[#F7FCFF]">
@@ -698,7 +784,7 @@ export default function QuestPage() {
         {/* STEP 1: SETUP SESI RISET & PILIH ARENA */}
         {step === 1 && (
           <section className="mt-8 space-y-7">
-            {/* Geo-Squad Avatar Selector (Playful Companion Picker + Lock/Unlock Collection) */}
+            {/* Geo-Squad Avatar Selector (Playful Companion Picker + Lock/Unlock Collection + Wayground Studio Shop) */}
             <div className="glass-panel relative overflow-visible rounded-2xl p-6 text-center sm:p-7">
               <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:text-left">
                 <div>
@@ -710,20 +796,35 @@ export default function QuestPage() {
                   </p>
                 </div>
 
-                {/* Collection Progress Pill */}
-                <div className="w-full max-w-[230px] rounded-xl border border-[#D6E5F2] bg-[#EEF6FB] px-3.5 py-2.5 text-left dark:border-white/12 dark:bg-[#141B38]">
-                  <div className="allo-tnum flex items-center justify-between text-xs font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                    <span>Koleksi Maskot</span>
-                    <span className="text-[#3B5BFF] dark:text-[#1CE3C8]">
-                      {effectiveUnlockedCodes.length} / 11 Terbuka
+                {/* Collection Progress Pill + ASIK! Coins & Wardrobe Button */}
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-stretch">
+                  <div className="w-full rounded-xl border border-[#D6E5F2] bg-[#EEF6FB] px-3.5 py-2.5 text-left sm:w-[205px] dark:border-white/12 dark:bg-[#141B38]">
+                    <div className="allo-tnum flex items-center justify-between text-xs font-bold text-[#1A2347] dark:text-[#F7FCFF]">
+                      <span>Koleksi Maskot</span>
+                      <span className="text-[#3B5BFF] dark:text-[#1CE3C8]">
+                        {effectiveUnlockedCodes.length} / 11
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white dark:bg-[#1C254A]">
+                      <div
+                        className="h-full rounded-full bg-[#3B5BFF] transition-all duration-500 dark:bg-[#1CE3C8]"
+                        style={{ width: `${Math.round((effectiveUnlockedCodes.length / 11) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setWardrobeOpen(true)}
+                    className="btn-gradient-cyber inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold whitespace-nowrap"
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0" />
+                    <span>Dandani Maskot</span>
+                    <span className="allo-tnum inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-black dark:bg-[#141B38]/25">
+                      <Coins className="h-3 w-3" />
+                      {gamificationState.coins}
                     </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white dark:bg-[#1C254A]">
-                    <div
-                      className="h-full rounded-full bg-[#3B5BFF] transition-all duration-500 dark:bg-[#1CE3C8]"
-                      style={{ width: `${Math.round((effectiveUnlockedCodes.length / 11) * 100)}%` }}
-                    />
-                  </div>
+                  </button>
                 </div>
               </div>
 
@@ -1191,439 +1292,34 @@ export default function QuestPage() {
           </section>
         )}
 
-        {/* STEP 2: PERMAINAN 5 RONDE DENGAN KONTEKS, VARIAN, STREAK, & FEEDBACK EDUKATIF */}
-        {step === 2 && activeQuestion && (
-          <section className="mx-auto mt-8 max-w-3xl">
-            <div
-              className={`glass-panel rounded-2xl p-5 transition sm:p-8 ${
-                currentStreak >= 3
-                  ? 'border-[#D97706] ring-2 ring-[#FBBF24]/30 dark:border-[#FBBF24]'
-                  : ''
-              }`}
-            >
-              {/* Top Progress, Streak & Batch Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-[#3B5BFF]/30 bg-[#3B5BFF]/10 px-3 py-1 text-xs font-bold text-[#3B5BFF] dark:border-[#1CE3C8]/35 dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]">
-                    {selectedArena === 'controlled' ? 'Simulasi Terkontrol' : `Quest ${selectedArena}`}
-                  </span>
-                  <span className="allo-tnum rounded-full border border-[#D6E5F2] bg-[#EEF6FB] px-2.5 py-1 text-xs font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#141B38] dark:text-[#B8C5E6]">
-                    {sessionMode === 'riset' ? `Batch: ${effectiveBatchCode}` : 'Mode Bebas'}
-                  </span>
-                  {currentStreak >= 2 && (
-                    <span
-                      className={`allo-tnum inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-extrabold ${
-                        currentStreak >= 3
-                          ? 'asik-streak-pulse border-[#D97706] bg-[#FEF3C7] text-[#B45309] dark:border-[#FBBF24] dark:bg-[#FBBF24]/20 dark:text-[#FBBF24]'
-                          : 'border-[#D97706]/50 bg-[#FEF3C7]/80 text-[#B45309] dark:border-[#FBBF24]/45 dark:bg-[#FBBF24]/14 dark:text-[#FDE68A]'
-                      }`}
-                    >
-                      <Flame className="h-3.5 w-3.5" />
-                      {currentStreak >= 4 ? (
-                        <span className="inline-flex items-center gap-1">
-                          <AppleEmoji emoji="⚡" />
-                          <span>{currentStreak}x Peka Banget!</span>
-                        </span>
-                      ) : currentStreak === 3 ? (
-                        <span className="inline-flex items-center gap-0.5">
-                          <AppleEmoji emoji="🔥" />
-                          <AppleEmoji emoji="🔥" />
-                          <span className="ml-0.5">3x On Fire!</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1">
-                          <AppleEmoji emoji="🔥" />
-                          <span>2x Streak!</span>
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handlePlayAgain}
-                    className="rounded-lg border border-[#D6E5F2] bg-white px-2.5 py-1 text-xs font-semibold text-[#4B587C] transition hover:border-[#3B5BFF] hover:text-[#3B5BFF] dark:border-white/15 dark:bg-[#141B38] dark:text-[#B8C5E6] dark:hover:border-[#1CE3C8] dark:hover:text-[#1CE3C8]"
-                  >
-                    Ganti Arena
-                  </button>
-                  <span className="allo-tnum text-base font-bold text-[#1A2347] dark:text-[#F7FCFF]">
-                    Ronde {currentRound + 1}/{totalRounds}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EEF6FB] dark:bg-[#141B38]">
-                <motion.div
-                  className="h-full w-full origin-left rounded-full bg-[#3B5BFF] dark:bg-[#1CE3C8]"
-                  initial={false}
-                  animate={{ scaleX: progressPercent / 100 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
-                />
-              </div>
-
-              {/* Scenario Card */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${activeQuestion.scenario_id}-${currentRound}`}
-                  initial={prefersReducedMotion ? false : { opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, x: -20 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="mt-6 rounded-2xl border border-[#D6E5F2] bg-[#EEF6FB]/75 p-5 sm:p-6 dark:border-white/12 dark:bg-[#141B38]"
-                >
-                  {/* Context Metadata Badges */}
-                  <div className="flex flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#7DD3FC]/55 bg-[#7DD3FC]/18 px-2.5 py-1 text-xs font-semibold text-[#0369A1] dark:border-[#7DD3FC]/30 dark:bg-[#7DD3FC]/12 dark:text-[#7DD3FC]">
-                      <UserCheck className="h-3.5 w-3.5" />
-                      Lawan Bicara: {activeQuestion.interlocutor}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#6F6EFF]/35 bg-[#6F6EFF]/12 px-2.5 py-1 text-xs font-semibold text-[#3B5BFF] dark:border-[#6F6EFF]/35 dark:bg-[#6F6EFF]/15 dark:text-[#C7D2FE]">
-                      <MessageSquare className="h-3.5 w-3.5" />
-                      {activeQuestion.channel}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#F3A8F2]/55 bg-[#F3A8F2]/20 px-2.5 py-1 text-xs font-semibold text-[#A21CAF] dark:border-[#F3A8F2]/30 dark:bg-[#F3A8F2]/12 dark:text-[#F3A8F2]">
-                      <Target className="h-3.5 w-3.5" />
-                      {activeQuestion.goal}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#1CE3C8]/45 bg-[#1CE3C8]/14 px-2.5 py-1 text-xs font-semibold text-[#0B7A6C] dark:border-[#1CE3C8]/30 dark:bg-[#1CE3C8]/12 dark:text-[#1CE3C8]">
-                      <Compass className="h-3.5 w-3.5" />
-                      {activeQuestion.cultural_nuance}
-                    </span>
-                  </div>
-
-                  {activeQuestion.context_story && (
-                    <p className="mt-3 text-xs leading-relaxed text-[#4B587C] dark:text-[#B8C5E6]">
-                      {activeQuestion.context_story}
-                    </p>
-                  )}
-
-                  {/* Stimulus Bubble with Reactive Geo-Squad Companion */}
-                  <div className="mt-4 rounded-2xl border border-[#D6E5F2] bg-white p-5 dark:border-white/12 dark:bg-[#1C254A]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#4B587C] dark:text-[#B8C5E6]">
-                        Pesan yang Diterima
-                      </span>
-                      <span className="rounded-md border border-[#D6E5F2] bg-[#EEF6FB] px-2 py-0.5 text-xs font-semibold text-[#1A2347] dark:border-white/12 dark:bg-[#141B38] dark:text-[#B8C5E6]">
-                        Kondisi:{' '}
-                        <AppleEmojiText
-                          text={
-                            VARIANT_CONDITIONS[activeQuestion.variant_condition]?.short ||
-                            activeQuestion.variant_condition
-                          }
-                        />
-                      </span>
-                    </div>
-                    <div className="mt-3 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-                      <div className="flex items-center gap-2.5 sm:flex-col sm:gap-1 sm:text-center">
-                        <GeoSquadAvatar
-                          character={activeAvatar.id}
-                          mood={currentRoundMood}
-                          size="md"
-                          isDark={isDark}
-                        />
-                        <span className="text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]">
-                          {activeAvatar.name} • {MOOD_LABELS[currentRoundMood]?.short}
-                        </span>
-                      </div>
-                      <p className="flex-1 text-base leading-relaxed font-semibold text-[#1A2347] sm:text-2xl dark:text-[#F7FCFF]">
-                        &ldquo;
-                        <AppleEmojiText text={activeQuestion.question_text} />
-                        &rdquo;
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-
-              {/* Response Interaction Area (before feedback) */}
-              {!roundFeedback ? (
-                <div className="mt-6 space-y-5">
-                  {/* Response Mode Tabs */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]">
-                      Cara Merespons
-                    </span>
-                    <div className="inline-flex rounded-xl border border-[#D6E5F2] bg-[#EEF6FB] p-1 dark:border-white/12 dark:bg-[#141B38]">
-                      <button
-                        type="button"
-                        onClick={() => setInputMode('choice')}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                          inputMode === 'choice'
-                            ? 'bg-white text-[#3B5BFF] shadow-sm dark:bg-[#1CE3C8]/15 dark:text-[#1CE3C8]'
-                            : 'text-[#4B587C] hover:text-[#1A2347] dark:text-[#B8C5E6] dark:hover:text-[#F7FCFF]'
-                        }`}
-                      >
-                        <Gamepad2 className="h-3.5 w-3.5" />
-                        Pilih Opsi
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setInputMode('free_text')}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                          inputMode === 'free_text'
-                            ? 'bg-white text-[#6F6EFF] shadow-sm dark:bg-[#F3A8F2]/18 dark:text-[#F3A8F2]'
-                            : 'text-[#4B587C] hover:text-[#1A2347] dark:text-[#B8C5E6] dark:hover:text-[#F7FCFF]'
-                        }`}
-                      >
-                        <PenLine className="h-3.5 w-3.5" />
-                        Tulis Balasan Bebas
-                      </button>
-                    </div>
-                  </div>
-
-                  {inputMode === 'choice' ? (
-                    <div className="space-y-4">
-                      {/* Perception Buttons (Sopan vs Tidak Sopan) */}
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <motion.button
-                          type="button"
-                          whileHover={prefersReducedMotion ? undefined : { scale: 1.015 }}
-                          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                          onMouseEnter={() => setHoveredChoice('Sopan')}
-                          onMouseLeave={() => setHoveredChoice(null)}
-                          onFocus={() => setHoveredChoice('Sopan')}
-                          onBlur={() => setHoveredChoice(null)}
-                          onClick={() => handleSelectPerception('Sopan')}
-                          className={`flex items-center justify-center gap-2.5 rounded-2xl border px-5 py-4 text-base font-bold transition ${
-                            selectedPerception === 'Sopan'
-                              ? 'border-[#0B7A6C] bg-[#1CE3C8]/22 text-[#0B7A6C] ring-2 ring-[#1CE3C8]/40 dark:border-[#1CE3C8] dark:bg-[#1CE3C8]/20 dark:text-[#1CE3C8]'
-                              : 'border-[#1CE3C8]/45 bg-[#1CE3C8]/10 text-[#0B7A6C] hover:bg-[#1CE3C8]/18 dark:border-[#1CE3C8]/30 dark:bg-[#1CE3C8]/8 dark:text-[#1CE3C8] dark:hover:bg-[#1CE3C8]/14'
-                          }`}
-                        >
-                          <ThumbsUp className="h-5 w-5" />
-                          Terasa Sopan / Wajar
-                        </motion.button>
-
-                        <motion.button
-                          type="button"
-                          whileHover={prefersReducedMotion ? undefined : { scale: 1.015 }}
-                          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                          onMouseEnter={() => setHoveredChoice('Tidak Sopan')}
-                          onMouseLeave={() => setHoveredChoice(null)}
-                          onFocus={() => setHoveredChoice('Tidak Sopan')}
-                          onBlur={() => setHoveredChoice(null)}
-                          onClick={() => handleSelectPerception('Tidak Sopan')}
-                          className={`flex items-center justify-center gap-2.5 rounded-2xl border px-5 py-4 text-base font-bold transition ${
-                            selectedPerception === 'Tidak Sopan'
-                              ? 'border-[#E11D48] bg-[#E11D48]/14 text-[#BE123C] ring-2 ring-[#E11D48]/30 dark:border-[#FB7185] dark:bg-[#FB7185]/20 dark:text-[#FDA4AF]'
-                              : 'border-[#E11D48]/30 bg-[#E11D48]/6 text-[#BE123C] hover:bg-[#E11D48]/12 dark:border-[#FB7185]/30 dark:bg-[#FB7185]/8 dark:text-[#FDA4AF] dark:hover:bg-[#FB7185]/14'
-                          }`}
-                        >
-                          <ThumbsDown className="h-5 w-5" />
-                          Kurang Sopan / Berisiko
-                        </motion.button>
-                      </div>
-
-                      {/* Optional Situational Reply Options (for Controlled Scenarios) */}
-                      {activeQuestion.reply_options && (
-                        <div className="space-y-2">
-                          <div className="text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]">
-                            Atau Pilih Contoh Balasan Kamu (Opsional)
-                          </div>
-                          <div className="grid gap-2">
-                            {activeQuestion.reply_options.map((opt) => {
-                              const active = selectedReplyOption?.id === opt.id
-                              return (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  onClick={() => handleSelectReplyOption(opt)}
-                                  className={`rounded-xl border p-3 text-left transition ${
-                                    active
-                                      ? 'border-[#3B5BFF] bg-[#3B5BFF]/8 text-[#1A2347] dark:border-[#1CE3C8] dark:bg-[#1CE3C8]/12 dark:text-[#F7FCFF]'
-                                      : 'border-[#D6E5F2] bg-white text-[#4B587C] hover:border-[#3B5BFF]/40 dark:border-white/12 dark:bg-[#141B38] dark:text-[#B8C5E6] dark:hover:border-white/25'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold text-[#3B5BFF] dark:text-[#1CE3C8]">
-                                      {opt.label}
-                                    </span>
-                                    <span className="text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                                      {opt.perception}
-                                    </span>
-                                  </div>
-                                  <p className="mt-1 text-xs leading-relaxed text-[#1A2347] dark:text-[#F7FCFF]">
-                                    &ldquo;
-                                    <AppleEmojiText text={opt.text} />
-                                    &rdquo;
-                                  </p>
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div>
-                      <label
-                        htmlFor="free-text-reply"
-                        className="block text-xs font-semibold text-[#1A2347] dark:text-[#F7FCFF]"
-                      >
-                        Tulis Balasan Kamu Sendiri (Akan Dianalisis Otomatis)
-                      </label>
-                      <textarea
-                        id="free-text-reply"
-                        rows={3}
-                        maxLength={280}
-                        value={freeTextReply}
-                        onChange={(e) => setFreeTextReply(e.target.value)}
-                        placeholder={`Tulis cara kamu membalas ${activeQuestion.interlocutor} di ${activeQuestion.channel}...`}
-                        className="mt-1.5 w-full rounded-xl border border-[#D6E5F2] bg-white p-3.5 text-base text-[#1A2347] placeholder:text-[#4B587C]/65 focus:border-[#3B5BFF] focus:outline-none dark:border-white/15 dark:bg-[#141B38] dark:text-[#F7FCFF] dark:placeholder:text-[#B8C5E6]/60 dark:focus:border-[#1CE3C8]"
-                      />
-                    </div>
-                  )}
-
-                  {/* Optional Short Rationale Note */}
-                  <div>
-                    <label
-                      htmlFor="rationale-note"
-                      className="block text-xs font-semibold text-[#4B587C] dark:text-[#B8C5E6]"
-                    >
-                      Alasan / Interpretasi Singkat (Opsional untuk Riset)
-                    </label>
-                    <input
-                      id="rationale-note"
-                      type="text"
-                      maxLength={180}
-                      value={rationaleNote}
-                      onChange={(e) => setRationaleNote(e.target.value)}
-                      placeholder="Contoh: Emoji 🙂 terasa agak dingin untuk konteks dosen..."
-                      className="mt-1.5 w-full rounded-xl border border-[#D6E5F2] bg-white px-3.5 py-2.5 text-xs text-[#1A2347] placeholder:text-[#4B587C]/65 focus:border-[#3B5BFF] focus:outline-none dark:border-white/15 dark:bg-[#141B38] dark:text-[#F7FCFF] dark:placeholder:text-[#B8C5E6]/60 dark:focus:border-[#1CE3C8]"
-                    />
-                  </div>
-
-                  <div className="flex justify-end pt-1">
-                    <button
-                      type="button"
-                      disabled={
-                        evaluatingRound ||
-                        (inputMode === 'free_text'
-                          ? freeTextReply.trim().length < 3
-                          : !selectedPerception)
-                      }
-                      onClick={handleSubmitRound}
-                      className="btn-gradient-cyber inline-flex items-center gap-2 rounded-xl px-6 py-3 text-base font-bold disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {evaluatingRound ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Menganalisis Respons...
-                        </>
-                      ) : (
-                        <>
-                          Kirim &amp; Lihat Insight
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                /* NON-JUDGMENTAL EDUCATIONAL FEEDBACK PANEL */
-                <motion.div
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-6 rounded-2xl border border-[#3B5BFF]/30 bg-[#EEF6FB] p-5 dark:border-[#1CE3C8]/35 dark:bg-[#141B38]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-bold text-[#3B5BFF] dark:text-[#1CE3C8]">
-                      <Lightbulb className="h-4 w-4 text-[#6F6EFF] dark:text-[#F3A8F2]" />
-                      Insight Pragmatik (Non-Judgmental)
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="allo-tnum rounded-full border border-[#D6E5F2] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#1A2347] dark:border-white/15 dark:bg-[#1C254A] dark:text-[#F7FCFF]">
-                        [{roundFeedback.categoryMeta.code}] {roundFeedback.categoryMeta.category_name}
-                      </span>
-                      <span className="allo-tnum inline-flex items-center gap-1 rounded-full border border-[#D6E5F2] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#4B587C] dark:border-white/15 dark:bg-[#1C254A] dark:text-[#B8C5E6]">
-                        <Clock className="h-3 w-3" />
-                        {(roundFeedback.record.response_time_ms / 1000).toFixed(1)} dtk
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-start gap-3.5">
-                    <div className="asik-mascot-float shrink-0">
-                      <GeoSquadAvatar
-                        character={activeAvatar.id}
-                        mood={
-                          roundFeedback.isCorrect
-                            ? 'happy'
-                            : getGeoReactionForCode(roundFeedback.categoryMeta.code).mood
-                        }
-                        size="md"
-                        isDark={isDark}
-                      />
-                    </div>
-                    <div className="flex-1 space-y-2">
-                      {roundFeedback.companionDialogue && (
-                        <div className="rounded-xl border border-[#D6E5F2] bg-white px-3.5 py-2 text-xs font-bold text-[#1A2347] dark:border-white/12 dark:bg-[#1C254A] dark:text-[#F7FCFF]">
-                          <span className="text-[#3B5BFF] dark:text-[#1CE3C8]">
-                            {activeAvatar.name}:
-                          </span>{' '}
-                          &ldquo;
-                          <AppleEmojiText text={roundFeedback.companionDialogue} />
-                          &rdquo;
-                        </div>
-                      )}
-                      <p className="text-base leading-relaxed text-[#1A2347] dark:text-[#F7FCFF]">
-                        <AppleEmojiText text={roundFeedback.insight} />
-                      </p>
-                    </div>
-                  </div>
-
-                  {roundFeedback.record.rationale_note && (
-                    <div className="mt-3 rounded-xl border border-[#D6E5F2] bg-white px-3.5 py-2 text-xs text-[#4B587C] dark:border-white/10 dark:bg-[#1C254A] dark:text-[#B8C5E6]">
-                      <strong className="font-semibold text-[#1A2347] dark:text-[#F7FCFF]">
-                        Catatanmu:
-                      </strong>{' '}
-                      &ldquo;
-                      <AppleEmojiText text={roundFeedback.record.rationale_note} />
-                      &rdquo;
-                    </div>
-                  )}
-
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                    <span className="allo-tnum text-xs font-medium text-[#4B587C] dark:text-[#B8C5E6]">
-                      Confidence: {roundFeedback.record.confidence_score}% • Tercatat ke telemetri
-                    </span>
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={handleNextRound}
-                      className="btn-gradient-cyber inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-base font-bold disabled:opacity-50"
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Menyusun Ringkasan...
-                        </>
-                      ) : currentRound + 1 < totalRounds ? (
-                        <>
-                          Lanjut Ronde {currentRound + 2}
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      ) : (
-                        <>
-                          Lihat Ringkasan Sesi
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </div>
-          </section>
-        )}
+        {/* STEP 2 is rendered fullscreen above (early return) so Navbar never overlaps the game HUD */}
 
         {/* STEP 3: KARTU PERSONA KOMUNIKASI & RINGKASAN RISET */}
         {step === 3 && submitResult && (
           <section className="mt-4 space-y-6">
             {/* Collectible Wrapped Card Stage (centered cleanly in 1 desktop viewport above layered organic waves) */}
             <div className="relative flex flex-col items-center justify-center py-1">
+              {/* Session ASIK! Coins Reward Pill + Quick Shop Access */}
+              {sessionCoinReward && (
+                <div className="relative z-10 mb-3 flex flex-wrap items-center justify-center gap-2 rounded-full border border-amber-300/80 bg-white/88 px-3.5 py-1.5 text-xs font-bold text-[#1A2347] shadow-xs backdrop-blur-md dark:border-amber-400/40 dark:bg-[#141B38]/85 dark:text-[#F7FCFF]">
+                  <span className="allo-tnum inline-flex items-center gap-1 font-black text-amber-600 dark:text-amber-300">
+                    <Coins className="h-3.5 w-3.5" />+{sessionCoinReward.total} Koin ASIK!
+                  </span>
+                  <span className="opacity-35">•</span>
+                  <span className="allo-tnum text-[11px] text-[#4B587C] dark:text-[#B8C5E6]">
+                    Saldo: <strong>{gamificationState.coins}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setWardrobeOpen(true)}
+                    className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#3B5BFF] px-2.5 py-0.5 text-[11px] font-extrabold text-white transition hover:bg-[#2E4CE6] dark:bg-[#1CE3C8] dark:text-[#141B38]"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Toko
+                  </button>
+                </div>
+              )}
+
               <div className="relative z-10 w-full">
                 <QuestPersonaCard
                   persona={sessionPersona}
@@ -1634,6 +1330,7 @@ export default function QuestPage() {
                   newlyUnlockedCodes={newlyUnlockedThisSession}
                   totalUnlockedCount={effectiveUnlockedCodes.length}
                   batchCode={effectiveBatchCode}
+                  cosmetics={gamificationState.equipped}
                   isDark={isDark}
                   onPlayAgainRandomized={handlePlayAgainRandomized}
                 />
@@ -1967,6 +1664,17 @@ export default function QuestPage() {
           </section>
         )}
       </main>
+
+      {/* Wayground-Style Geo-Squad Studio & ASIK! Coins Shop Modal */}
+      <AvatarWardrobeModal
+        open={wardrobeOpen}
+        onClose={() => setWardrobeOpen(false)}
+        activeCharacterId={selectedAvatarId}
+        gamificationState={gamificationState}
+        onBuyOrEquip={handleBuyOrEquip}
+        onShuffle={handleShuffleCosmetics}
+        onResetEquipped={handleResetCosmetics}
+      />
     </div>
   )
 }

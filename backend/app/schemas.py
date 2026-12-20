@@ -424,3 +424,91 @@ class AuditLogOut(BaseModel):
     target_id: str | None = None
     ip_address: str | None = None
     timestamp: datetime
+
+
+# ========================
+# LIVE CLASSROOM QUEST ROOMS (GURU HOST & PESERTA DIDIK)
+# ========================
+QuestRoomCategoryType = Literal["emoji", "capslock", "mixed"]
+QuestRoomStatusType = Literal["waiting", "active", "finished"]
+QuestParticipantStatusType = Literal["waiting", "playing", "finished"]
+
+
+class QuestRoomCreateRequest(BaseModel):
+    title: str = Field(..., min_length=2, max_length=160)
+    category: QuestRoomCategoryType = Field(default="mixed")
+    question_count: int = Field(default=5, ge=3, le=10)
+
+
+class QuestRoomJoinRequest(BaseModel):
+    display_name: str = Field(..., min_length=1, max_length=80)
+    character_id: str = Field(default="sapa", max_length=30)
+    cosmetics: dict[str, str] = Field(default_factory=dict)
+
+
+class QuestRoomAnswerRequest(BaseModel):
+    player_token: str = Field(..., min_length=8, max_length=64)
+    question_id: int
+    user_choice: QuestChoiceType
+    response_time_ms: int = Field(default=4000, ge=0, le=300000)
+
+
+class QuestRoomParticipantOut(BaseModel):
+    id: int
+    display_name: str
+    character_id: str
+    cosmetics: dict[str, str] = Field(default_factory=dict)
+    current_question_index: int
+    answered_count: int
+    aligned_count: int
+    score: int
+    status: QuestParticipantStatusType
+    rank: int | None = None
+    joined_at: datetime
+    finished_at: datetime | None = None
+
+
+class QuestRoomSummaryOut(BaseModel):
+    id: int
+    pin: str
+    title: str
+    category: QuestRoomCategoryType
+    question_count: int
+    status: QuestRoomStatusType
+    host_name: str
+    participant_count: int
+    finished_count: int
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    created_at: datetime
+
+
+class QuestRoomDetailOut(BaseModel):
+    id: int
+    pin: str
+    title: str
+    category: QuestRoomCategoryType
+    question_count: int
+    status: QuestRoomStatusType
+    host_name: str
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    created_at: datetime
+    participant_count: int
+    show_leaderboard: bool
+    participants: list[QuestRoomParticipantOut]
+    questions: list[QuestQuestionOut] = Field(default_factory=list)
+
+
+class QuestRoomJoinResponse(BaseModel):
+    player_token: str
+    participant: QuestRoomParticipantOut
+    room: QuestRoomDetailOut
+
+
+class QuestRoomAnswerResponse(BaseModel):
+    participant: QuestRoomParticipantOut
+    comparison: QuestComparisonItem
+    points_earned: int
+    is_finished: bool
+    room_status: QuestRoomStatusType

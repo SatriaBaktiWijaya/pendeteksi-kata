@@ -168,3 +168,74 @@ class AuditLog(Base):
         index=True,
         default=lambda: datetime.now(timezone.utc),
     )
+
+
+class QuestRoom(Base):
+    __tablename__ = "quest_rooms"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    pin: Mapped[str] = mapped_column(String(8), nullable=False, unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    category: Mapped[str] = mapped_column(String(20), nullable=False, default="mixed")  # "emoji" | "capslock" | "mixed"
+    question_count: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="waiting",
+        index=True,
+    )  # "waiting" | "active" | "finished"
+    host_user_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    host_name: Mapped[str] = mapped_column(String(150), nullable=False, default="Guru")
+    question_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    participants: Mapped[list["QuestRoomParticipant"]] = relationship(
+        "QuestRoomParticipant",
+        back_populates="room",
+        cascade="all, delete-orphan",
+    )
+
+
+class QuestRoomParticipant(Base):
+    __tablename__ = "quest_room_participants"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    room_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("quest_rooms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    player_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    character_id: Mapped[str] = mapped_column(String(30), nullable=False, default="sapa")
+    cosmetics_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    current_question_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    answered_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    aligned_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="waiting",
+    )  # "waiting" | "playing" | "finished"
+    answers_json: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    room: Mapped[QuestRoom] = relationship("QuestRoom", back_populates="participants")
