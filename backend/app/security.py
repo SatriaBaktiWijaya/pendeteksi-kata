@@ -41,12 +41,14 @@ def create_access_token(user: User) -> str:
 
 def set_auth_cookie(response: Response, token: str) -> None:
     settings = get_settings()
+    samesite = settings.cookie_samesite
+    secure = True if samesite == "none" else settings.cookie_secure
     response.set_cookie(
         key=settings.cookie_name,
         value=token,
         httponly=True,
-        secure=settings.cookie_secure,
-        samesite="strict",
+        secure=secure,
+        samesite=samesite,
         max_age=settings.jwt_expire_minutes * 60,
         path="/",
     )
@@ -54,11 +56,13 @@ def set_auth_cookie(response: Response, token: str) -> None:
 
 def clear_auth_cookie(response: Response) -> None:
     settings = get_settings()
+    samesite = settings.cookie_samesite
+    secure = True if samesite == "none" else settings.cookie_secure
     response.delete_cookie(
         key=settings.cookie_name,
         httponly=True,
-        secure=settings.cookie_secure,
-        samesite="strict",
+        secure=secure,
+        samesite=samesite,
         path="/",
     )
 

@@ -184,7 +184,7 @@ class LocalMLEngine:
                         AutoTokenizer,
                     )
 
-                    torch.set_num_threads(1)
+                    torch.set_num_threads(max(1, int(os.getenv("OMP_NUM_THREADS", "1"))))
                     self._device = torch.device("cpu")
                     self._tokenizer = AutoTokenizer.from_pretrained(model_source)
                     self._model = AutoModelForSequenceClassification.from_pretrained(model_source).to(

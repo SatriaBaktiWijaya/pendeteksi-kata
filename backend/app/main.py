@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.database import SessionLocal, get_db, init_db
 from app.limiter import limiter
 from app.models import AnalysisResultRecord, KnowledgeBase, Project, User
-from app.routers import auth, batch, quest, quest_rooms
+from app.routers import auth, batch, feedback, quest, quest_rooms
 from app.schemas import (
     AnalysisResult,
     AnalyzeRequest,
@@ -41,16 +41,22 @@ async def lifespan(_: FastAPI):
     init_db()
     with SessionLocal() as db:
         ensure_default_users(db)
+    if settings.preload_ml_on_startup:
+        try:
+            get_local_ml_engine()._ensure_loaded()
+        except Exception as exc:  # pragma: no cover - fallback stays lazy
+            logger.warning("Preload ML saat startup gagal (akan lazy-load): %s", exc)
     yield
 
 
 app = FastAPI(
-    title="PragmaLens API — Telkom University",
+    title="ASIK! / BahasaAsik API — Telkom University",
     description=(
-        "Sistem Analisis Kesantunan Bahasa & Paralinguistic Quest (Ilmu Komunikasi Telkom University) "
-        "dengan Keamanan OWASP Top 10 (RBAC JWT HttpOnly Cookie, Rate Limiting, Anti-CSV Injection, Audit Log)."
+        "Sistem Analisis Kesantunan Bahasa (BahasaAsik) & Paralinguistic Quest "
+        "(Ruang Santun — Ilmu Komunikasi Telkom University) dengan Keamanan OWASP Top 10 "
+        "(RBAC JWT HttpOnly Cookie, Rate Limiting, Anti-CSV Injection, Audit Log)."
     ),
-    version="1.2.0",
+    version="1.3.0",
     lifespan=lifespan,
 )
 
@@ -59,11 +65,11 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 
-# Strict CORS from .env (ALLOWED_ORIGINS) + Cloudflare Quick Tunnel HTTPS regex
+# Strict CORS from .env (ALLOWED_ORIGINS) + HTTPS regex (Vercel, HF Spaces, Cloudflare Tunnel, ruangsantun.com)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_origin_regex=r"https://.*\.trycloudflare\.com",
+    allow_origin_regex=settings.cors_origin_regex or None,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
@@ -75,7 +81,12 @@ app.add_middleware(
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
+    if settings.allow_hf_iframe:
+        response.headers["Content-Security-Policy"] = (
+            "frame-ancestors 'self' https://huggingface.co https://*.hf.space"
+        )
+    else:
+        response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -100,9 +111,10 @@ app.include_router(feedback.router)
 @app.get("/", tags=["Health"])
 def read_root() -> dict[str, str]:
     return {
-        "app": "PragmaLens API — Telkom University",
+        "app": "ASIK! / BahasaAsik API — Ruang Santun Telkom University",
         "status": "ok",
         "docs": "/docs",
+        "health": "/health",
     }
 
 
