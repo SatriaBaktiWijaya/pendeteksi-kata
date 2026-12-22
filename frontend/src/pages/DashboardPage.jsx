@@ -59,6 +59,7 @@ export default function DashboardPage() {
   const [selectedCategoryCode, setSelectedCategoryCode] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
   const [savingEdit, setSavingEdit] = useState(false)
+  const [editError, setEditError] = useState('')
   const [exportModalOpen, setExportModalOpen] = useState(false)
 
   // Real-time Chi-Square state
@@ -392,9 +393,49 @@ export default function DashboardPage() {
 
   const handleSaveEdit = async (patchPayload) => {
     setSavingEdit(true)
+    setEditError('')
     const meta = getCategoryMeta(patchPayload.category_code)
 
     try {
+      // Optional: save correction into Supabase feedback queue & auto-approve rule first
+      // so any phrase_combo validation error (HTTP 400) keeps the modal open with a clear alert.
+      if (patchPayload.save_to_feedback && patchPayload.original_text) {
+        const fbResponse = await fetch(`${API_BASE_URL}/api/feedback`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            original_text: patchPayload.original_text,
+            model_category_code: patchPayload.previous_category_code || patchPayload.category_code,
+            model_confidence: patchPayload.previous_confidence_score ?? 0,
+            model_engine:
+              patchPayload.previous_detection_source === 'auto_label'
+                ? 'AutoLabel'
+                : patchPayload.previous_detection_source === 'dataset'
+                  ? 'KnowledgeBase'
+                  : 'BahasaAsik',
+            user_category_code: patchPayload.category_code,
+            user_note: patchPayload.researcher_note,
+            suggested_pattern: patchPayload.suggested_pattern || null,
+            source_page: 'dashboard',
+            auto_approve: !isGuest,
+            rule_type: patchPayload.rule_type || 'exact',
+          }),
+        })
+        if (!fbResponse.ok) {
+          let message = `Gagal menyimpan aturan Auto-Label (HTTP ${fbResponse.status}).`
+          try {
+            const payload = await fbResponse.json()
+            if (payload?.detail) message = payload.detail
+          } catch {
+            // keep fallback message
+          }
+          setEditError(message)
+          return
+        }
+        fetchFeedbackAndRules()
+      }
+
       const response = await fetch(`${API_BASE_URL}/api/results/${patchPayload.id}`, {
         method: 'PATCH',
         credentials: 'include',
@@ -408,37 +449,6 @@ export default function DashboardPage() {
       })
 
       const updatedFromServer = response.ok ? await response.json() : null
-
-      // Optional: save correction into Supabase feedback queue & auto-approve rule
-      if (patchPayload.save_to_feedback && patchPayload.original_text) {
-        try {
-          await fetch(`${API_BASE_URL}/api/feedback`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              original_text: patchPayload.original_text,
-              model_category_code: patchPayload.previous_category_code || patchPayload.category_code,
-              model_confidence: patchPayload.previous_confidence_score ?? 0,
-              model_engine:
-                patchPayload.previous_detection_source === 'auto_label'
-                  ? 'AutoLabel'
-                  : patchPayload.previous_detection_source === 'dataset'
-                    ? 'KnowledgeBase'
-                    : 'BahasaAsik',
-              user_category_code: patchPayload.category_code,
-              user_note: patchPayload.researcher_note,
-              suggested_pattern: patchPayload.suggested_pattern || null,
-              source_page: 'dashboard',
-              auto_approve: !isGuest,
-              rule_type: patchPayload.rule_type || 'exact',
-            }),
-          })
-          fetchFeedbackAndRules()
-        } catch {
-          // non-blocking
-        }
-      }
 
       updateActiveProject((project) => ({
         ...project,
@@ -457,6 +467,8 @@ export default function DashboardPage() {
         }),
       }))
       setEditingItem(null)
+    } catch (err) {
+      setEditError(err?.message || 'Gagal menghubungi server saat menyimpan koreksi.')
     } finally {
       setSavingEdit(false)
     }
@@ -715,7 +727,11 @@ export default function DashboardPage() {
           <EditLabelModal
             item={editingItem}
             saving={savingEdit}
-            onClose={() => setEditingItem(null)}
+            error={editError}
+            onClose={() => {
+              setEditError('')
+              setEditingItem(null)
+            }}
             onSave={handleSaveEdit}
           />
         )}
