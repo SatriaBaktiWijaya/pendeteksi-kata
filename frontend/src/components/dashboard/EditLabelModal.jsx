@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, Sparkles, X } from 'lucide-react'
+import { AlertCircle, Check, Loader2, Sparkles, X } from 'lucide-react'
 import { TAXONOMY_11 } from '../../data/samples.js'
 
-export default function EditLabelModal({ item, onClose, onSave, saving }) {
+export default function EditLabelModal({ item, onClose, onSave, saving, error }) {
   const [categoryCode, setCategoryCode] = useState(item.category_code)
   const [researcherNote, setResearcherNote] = useState(item.researcher_note || '')
   const [reasoning, setReasoning] = useState(item.reasoning || '')
   const [saveToFeedback, setSaveToFeedback] = useState(true)
   const [ruleType, setRuleType] = useState('exact') // 'exact' | 'phrase_combo'
   const [suggestedPattern, setSuggestedPattern] = useState('')
+  const [localError, setLocalError] = useState('')
+
+  useEffect(() => {
+    setLocalError('')
+  }, [ruleType, suggestedPattern, saveToFeedback])
 
   useEffect(() => {
     const handleKey = (e) => {
@@ -20,6 +25,13 @@ export default function EditLabelModal({ item, onClose, onSave, saving }) {
 
   const handleSubmit = (event) => {
     event.preventDefault()
+    if (saveToFeedback && ruleType === 'phrase_combo' && !suggestedPattern.trim()) {
+      setLocalError(
+        "Isi pola frasa kombinasi terlebih dahulu (mis. 'keren banget|mantap + nunggu|lama|santai') atau pilih mode Kalimat Persis."
+      )
+      return
+    }
+    setLocalError('')
     onSave({
       id: item.id,
       original_text: item.original_text,
@@ -201,6 +213,16 @@ export default function EditLabelModal({ item, onClose, onSave, saving }) {
             className="w-full rounded-xl border border-[#D6E5F2] bg-white p-3 text-xs leading-relaxed text-[#1A2347] focus:border-[#3B5BFF] focus:outline-none dark:border-white/15 dark:bg-[#141B38] dark:text-[#F7FCFF] dark:focus:border-[#1CE3C8]"
           />
         </div>
+
+        {(localError || error) && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-[#E11D48]/35 bg-[#E11D48]/10 px-3 py-2.5 text-xs font-medium text-[#BE123C] dark:border-[#FB7185]/40 dark:bg-[#FB7185]/12 dark:text-[#FDA4AF]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E11D48] dark:text-[#FB7185]" />
+            <span>{localError || error}</span>
+          </div>
+        )}
 
         <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-[#D6E5F2] pt-4 dark:border-white/10">
           <button

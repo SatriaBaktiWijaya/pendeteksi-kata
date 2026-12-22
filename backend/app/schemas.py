@@ -536,3 +536,86 @@ class QuestRoomAnswerResponse(BaseModel):
     points_earned: int
     is_finished: bool
     room_status: QuestRoomStatusType
+
+
+# ========================
+# FEEDBACK & AUTO-LABELING
+# ========================
+class LabelFeedbackCreateRequest(BaseModel):
+    original_text: str = Field(..., min_length=2, max_length=1000)
+    model_category_code: int = Field(..., ge=1, le=11)
+    model_confidence: int = Field(default=0, ge=0, le=100)
+    model_engine: str = Field(default="BahasaAsik", max_length=64)
+    user_category_code: int = Field(..., ge=1, le=11)
+    user_note: str | None = Field(default=None, max_length=500)
+    suggested_pattern: str | None = Field(default=None, max_length=300)
+    source_page: Literal["live_demo", "dashboard", "manual"] = "live_demo"
+    submitted_by: str | None = Field(default=None, max_length=120)
+    auto_approve: bool = False
+    rule_type: AutoLabelRuleType = "exact"
+
+
+class LabelFeedbackReviewRequest(BaseModel):
+    status: Literal["approved", "rejected"]
+    final_category_code: int | None = Field(default=None, ge=1, le=11)
+    promote_to_auto_label: bool = True
+    rule_type: AutoLabelRuleType = "exact"
+    custom_pattern: str | None = Field(default=None, max_length=300)
+    rule_note: str | None = Field(default=None, max_length=500)
+
+
+class LabelFeedbackOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    original_text: str
+    normalized_text: str
+    model_category_code: int
+    model_category_name: str
+    model_confidence: int
+    model_engine: str
+    user_category_code: int
+    user_category_name: str
+    user_note: str | None = None
+    suggested_pattern: str | None = None
+    source_page: str
+    submitted_by: str | None = None
+    status: FeedbackStatusType
+    final_category_code: int | None = None
+    final_category_name: str | None = None
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
+    created_at: datetime
+
+
+class AutoLabelRuleCreateRequest(BaseModel):
+    rule_type: AutoLabelRuleType = "phrase_combo"
+    pattern: str = Field(..., min_length=2, max_length=500)
+    category_code: int = Field(..., ge=1, le=11)
+    note: str | None = Field(default=None, max_length=500)
+    is_active: bool = True
+
+
+class AutoLabelRulePatchRequest(BaseModel):
+    rule_type: AutoLabelRuleType | None = None
+    pattern: str | None = Field(default=None, min_length=2, max_length=500)
+    category_code: int | None = Field(default=None, ge=1, le=11)
+    note: str | None = Field(default=None, max_length=500)
+    is_active: bool | None = None
+
+
+class AutoLabelRuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    rule_type: AutoLabelRuleType
+    pattern: str
+    category_code: int
+    main_category: str
+    category_name: str
+    note: str | None = None
+    source: str
+    is_active: bool
+    hit_count: int
+    created_by: str | None = None
+    created_at: datetime

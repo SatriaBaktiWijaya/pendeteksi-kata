@@ -69,6 +69,11 @@ backend/
 ├── seed_dataset.py             # Seeder kamus awal knowledge_base (3.441 entri)
 ├── seed_quest.py               # Seeder 20 soal awal Paralinguistic Quest (10 Emoji + 10 Capslock)
 ├── seed_autolabel_rules.py     # Seeder ~36 aturan awal Auto-Label 2-Lapis (Sarkasme, Ironi, & kategori rawan keliru)
+├── Dockerfile                  # Image Docker CPU-only Python 3.11 + pre-cache BahasaAsik (IndoBERTweet) untuk HF Spaces / VPS / Cloud Run
+├── .dockerignore               # Mengabaikan .env, *.db, data mentah, & artefak ML besar saat build Docker
+├── requirements-hf.txt         # Dependensi backend khusus container CPU (pin bcrypt==4.0.1 untuk kompatibilitas passlib)
+├── HF_SPACE_README.md          # Card/README konfigurasi Docker Space Hugging Face (port 7860)
+├── deploy_hf_space.py          # Skrip unggah otomatis bundle bersih + Space Secrets ke Hugging Face Docker Space
 └── requirements.txt            # Daftar dependensi Python backend & ML
 ```
 

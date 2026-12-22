@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+ml/
+data/
+*.zip
+*.joblib
+*.safetensors
+.pytest_cache/
+.git/
